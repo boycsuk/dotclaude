@@ -15,6 +15,12 @@ A report is capped at MAX_LINES per check, keeping the edited file's lines
 first: a project with existing lint debt otherwise re-injected its whole
 report on every edit, and whole-project checks are labelled as such so Claude
 does not "fix" files the edit never touched.
+
+A Rust project whose builds take turns (a `target/build.lock` in the project
+or a folder above it, as parallel agents' worktrees below a main checkout
+share) runs clippy under `flock` on that lock, so an edit's check never
+competes with a build for memory: it waits inside its budget and stays silent
+when its turn does not come.
 """
 
 import json
@@ -34,6 +40,8 @@ JS = {"ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"}
 LOCK_RUNNERS = (("bun.lockb", "bun"), ("bun.lock", "bun"), ("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"))
 MAX_LINES = 40
 WHOLE, THIS_FILE = "whole project", "this file"
+# What `flock -E` exits with when the build lock stayed taken past the budget.
+LOCK_BUSY = 75
 
 
 def trim(output, file):
@@ -48,19 +56,40 @@ def trim(output, file):
     return "\n".join(lines[i] for i in kept) + f"\n... {cut} more line(s) cut; run /verify for the full report"
 
 
+def build_lock(root):
+    """The lock file a project's builds take turns on (`target/build.lock` here or in a parent), or None."""
+    folder = os.path.abspath(root)
+    while True:
+        lock = os.path.join(folder, "target", "build.lock")
+        if os.path.isfile(lock):
+            return lock
+        parent = os.path.dirname(folder)
+        if parent == folder:
+            return None
+        folder = parent
+
+
 def run(check, root, file):
     """The failure report of one (label, scope, argv) check, or None when it passes or cannot run."""
     label, scope, argv = check
     exe = shutil.which(argv[0])
     if not exe:
         return None
+    timeout = int(os.environ.get("VERIFY_TIMEOUT") or 15)
+    command = [exe] + argv[1:]
+    # A project whose builds take turns (a parallel agent's worktree finds the
+    # main checkout's lock above it) waits its turn inside the budget, and a
+    # check that never gets it is silent like any other timeout.
+    lock = build_lock(root) if argv[0] == "cargo" else None
+    flock = shutil.which("flock") if lock else None
+    if flock:
+        command = [flock, "-w", str(timeout), "-E", str(LOCK_BUSY), lock] + command
     try:
-        proc = subprocess.run([exe] + argv[1:], cwd=root, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace",
-                              timeout=int(os.environ.get("VERIFY_TIMEOUT") or 15))
+        proc = subprocess.run(command, cwd=root, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=timeout)
     except (subprocess.TimeoutExpired, OSError):
         return None
-    if proc.returncode == 0:
+    if proc.returncode == 0 or (flock and proc.returncode == LOCK_BUSY):
         return None
     return f"{label} ({scope}) failed:\n{trim((proc.stdout + proc.stderr).rstrip(), file)}\n"
 

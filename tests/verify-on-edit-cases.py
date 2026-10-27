@@ -228,7 +228,55 @@ def main():
             failures += 1
             print(f"  FAIL ({rname}) ruff must be labelled as checking this file: {err[0][:200]!r}")
 
-    return pyhook.finish("verify-on-edit", failures, len(CASES) + 3, args.pwsh)
+    failures += build_lock_cases()
+
+    return pyhook.finish("verify-on-edit", failures, len(CASES) + 3 + len(LOCK_CASES), args.pwsh)
+
+
+# Builds that take turns on `target/build.lock` (parallel agents each in a
+# worktree below the main checkout): a check waits for its turn inside the
+# budget, and one that never gets it is as silent as any other timeout.
+LOCK_CASES = ("a free lock above the project still reports", "a held lock is waited for, then silent")
+
+
+def build_lock_cases():
+    flock_path = shutil.which("flock")
+    try:
+        import fcntl
+    except ImportError:
+        fcntl = None
+    if not flock_path or fcntl is None:
+        print("  skip build-lock cases: no flock(1) on this machine")
+        return 0
+
+    failures = 0
+    for name, held in zip(LOCK_CASES, (False, True)):
+        parent = tempfile.mkdtemp()
+        atexit.register(shutil.rmtree, parent, True)
+        os.makedirs(os.path.join(parent, "target"))
+        lock = os.path.join(parent, "target", "build.lock")
+        open(lock, "w").close()
+        root, _ = build_fixture("rs-clippy-fails")
+        project = os.path.join(parent, "worktree")
+        shutil.move(root, project)
+        bindir = os.path.join(project, "_bin")
+        os.symlink(flock_path, os.path.join(bindir, "flock"))
+        target = os.path.join(project, "src", "main.rs")
+        os.makedirs(os.path.dirname(target))
+        open(target, "w").close()
+
+        holder = open(lock)
+        if held:
+            fcntl.flock(holder, fcntl.LOCK_EX)
+        try:
+            got = invoke(None, project, bindir, target)
+        finally:
+            holder.close()
+        want = QUIET if held else FAIL
+        if got != want:
+            failures += 1
+            print(f"  FAIL want {want} got {got} | {name}")
+    return failures
 
 
 if __name__ == "__main__":
