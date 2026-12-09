@@ -187,7 +187,7 @@
 ## Workflow & git
 
 - **One feature/fix per branch** (`feature/<name>`, `fix/<name>`); never commit
-  straight on `main`; merge into it locally (`--no-ff`) only when complete and
+  straight on `main` (unless the project works on main); merge into it locally (`--no-ff`) only when complete and
   verified. Pushing is the maintainer's decision; never force-push. (Developers
   using dotclaude have a central hook that blocks direct pushes to main —
   unless this project opts out — and every force push.)

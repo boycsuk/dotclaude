@@ -10,7 +10,7 @@
 # Workflow
 
 ## Branching
-One branch per feature/fix (`feature/<name>`, `fix/<name>`); never commit straight on main. Merge into main locally (`--no-ff`) only when complete and verified. Pushing is the user's decision: push only when they choose it (`/commit`'s push option, offered only where `allowPushToMain` is set) or ask in their own words; never push a feature branch or a tag unasked, never force-push. The `guard-push-main` hook enforces the main and force cases.
+One branch per feature/fix (`feature/<name>`, `fix/<name>`); never commit straight on main unless the project chose to work on main (`allowPushToMain` in `.claude/settings.local.json`). Merge into main locally (`--no-ff`) only when complete and verified. Pushing is the user's decision: push only when they choose it (`/commit`'s push option, offered only where `allowPushToMain` is set) or ask in their own words; never push a feature branch or a tag unasked, never force-push. The `guard-push-main` hook enforces the main and force cases.
 
 ## Atomic, descriptive commits
 - One logical change per commit; never a refactor mixed with a feature. Prefer a new commit over `--amend`, and never skip the hooks with `--no-verify`.
