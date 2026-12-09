@@ -62,7 +62,7 @@ AI-written READMEs have recognisable tells, and readers discount the whole proje
 
 Show the draft (or the diff, on a refresh) and confirm via `AskUserQuestion` — **Write it** / **Adjust** / **Discard** — before touching the file. On a refresh, list what you changed and why in one line per change ("quickstart updated: `npm start` no longer exists, script is `npm run dev`").
 
-Public repos are in English (the repo convention: everything inside the codebase in English). If the project is deliberately local-audience, ask.
+A README is always in English, public or private (the repo convention: everything inside the codebase in English).
 
 ## 6. Keeping it true
 
