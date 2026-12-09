@@ -2,7 +2,7 @@
 """PostToolUse hook: run the project's linter/typechecker on an edited file and report failures.
 
 Auto-detects the stack (JS/TS scripts `typecheck`/`lint` with the runner the
-lockfile names, ruff/mypy, clippy, go vet). Silent when nothing applies, when a
+lockfile names, ruff/mypy, `cargo check` of the edited crate, go vet). Silent when nothing applies, when a
 tool is missing, and when a check times out: a timeout is the budget's fault,
 not the code's, and reporting it makes Claude "fix" errors that do not exist.
 Failures go back to Claude
@@ -15,6 +15,12 @@ A report is capped at MAX_LINES per check, keeping the edited file's lines
 first: a project with existing lint debt otherwise re-injected its whole
 report on every edit, and whole-project checks are labelled as such so Claude
 does not "fix" files the edit never touched.
+
+A Rust project whose builds take turns (a `target/build.lock` in the project
+or a folder above it, as parallel agents' worktrees below a main checkout
+share) runs its check under `flock` on that lock, so an edit's check never
+competes with a build for memory: it waits inside its budget and stays silent
+when its turn does not come.
 """
 
 import json
@@ -33,7 +39,9 @@ import hookio  # noqa: E402
 JS = {"ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"}
 LOCK_RUNNERS = (("bun.lockb", "bun"), ("bun.lock", "bun"), ("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"))
 MAX_LINES = 40
-WHOLE, THIS_FILE = "whole project", "this file"
+WHOLE, THIS_FILE, THIS_CRATE = "whole project", "this file", "this crate"
+# What `flock -E` exits with when the build lock stayed taken past the budget.
+LOCK_BUSY = 75
 
 
 def trim(output, file):
@@ -48,19 +56,40 @@ def trim(output, file):
     return "\n".join(lines[i] for i in kept) + f"\n... {cut} more line(s) cut; run /verify for the full report"
 
 
+def build_lock(root):
+    """The lock file a project's builds take turns on (`target/build.lock` here or in a parent), or None."""
+    folder = os.path.abspath(root)
+    while True:
+        lock = os.path.join(folder, "target", "build.lock")
+        if os.path.isfile(lock):
+            return lock
+        parent = os.path.dirname(folder)
+        if parent == folder:
+            return None
+        folder = parent
+
+
 def run(check, root, file):
     """The failure report of one (label, scope, argv) check, or None when it passes or cannot run."""
     label, scope, argv = check
     exe = shutil.which(argv[0])
     if not exe:
         return None
+    timeout = int(os.environ.get("VERIFY_TIMEOUT") or 15)
+    command = [exe] + argv[1:]
+    # A project whose builds take turns (a parallel agent's worktree finds the
+    # main checkout's lock above it) waits its turn inside the budget, and a
+    # check that never gets it is silent like any other timeout.
+    lock = build_lock(root) if argv[0] == "cargo" else None
+    flock = shutil.which("flock") if lock else None
+    if flock:
+        command = [flock, "-w", str(timeout), "-E", str(LOCK_BUSY), lock] + command
     try:
-        proc = subprocess.run([exe] + argv[1:], cwd=root, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace",
-                              timeout=int(os.environ.get("VERIFY_TIMEOUT") or 15))
+        proc = subprocess.run(command, cwd=root, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=timeout)
     except (subprocess.TimeoutExpired, OSError):
         return None
-    if proc.returncode == 0:
+    if proc.returncode == 0 or (flock and proc.returncode == LOCK_BUSY):
         return None
     return f"{label} ({scope}) failed:\n{trim((proc.stdout + proc.stderr).rstrip(), file)}\n"
 
@@ -94,13 +123,68 @@ def python_checks(root, file):
     return checks
 
 
+def package_name(text):
+    """`[package] name` of a Cargo.toml's text, or None (a virtual workspace has none)."""
+    try:
+        import tomllib                           # Python 3.11+
+    except ImportError:
+        tomllib = None
+    if tomllib:
+        try:
+            name = tomllib.loads(text).get("package", {}).get("name")
+        except (tomllib.TOMLDecodeError, AttributeError):
+            return None
+        return name if isinstance(name, str) else None
+    import re
+    section = None
+    for line in text.splitlines():
+        header = re.match(r"\s*\[([^\[\]]+)\]\s*(#.*)?$", line)
+        if header:
+            section = header.group(1).strip()
+            continue
+        found = re.match(r"\s*name\s*=\s*[\"']([^\"']+)[\"']", line)
+        if section == "package" and found:
+            return found.group(1)
+    return None
+
+
+def crate_of(root, file):
+    """The package of the nearest Cargo.toml above `file` (within `root`), or None.
+
+    The nearest manifest decides: one without a package (a virtual workspace)
+    means the whole workspace, never a crate further up.
+    """
+    folder = os.path.dirname(os.path.abspath(file))
+    while inside(os.path.join(folder, "x"), root):
+        manifest = os.path.join(folder, "Cargo.toml")
+        if os.path.isfile(manifest):
+            try:
+                with open(manifest, encoding="utf-8") as fh:
+                    return package_name(fh.read())
+            except (OSError, UnicodeDecodeError):
+                return None
+        if os.path.normcase(folder) == os.path.normcase(os.path.abspath(root)):
+            return None
+        folder = os.path.dirname(folder)
+    return None
+
+
+def rust_checks(root, file):
+    """`cargo check` of the edited file's crate: cheap while editing; clippy and the suite are /verify's."""
+    base = ["cargo", "check", "--quiet", "--message-format=short"]
+    crate = crate_of(root, file)
+    if crate:
+        return [("cargo check", THIS_CRATE, base + ["-p", crate])]
+    return [("cargo check", WHOLE, base)]
+
+
 def checks_for(root, file, ext):
     if ext in JS:
         return js_checks(root)
     if ext in ("py", "pyi"):
         return python_checks(root, file)
     if ext == "rs" and os.path.isfile(os.path.join(root, "Cargo.toml")):
-        return [("clippy", WHOLE, ["cargo", "clippy", "--quiet", "--message-format=short", "--", "-D", "warnings"])]
+        return rust_checks(root, file)
     if ext == "go" and os.path.isfile(os.path.join(root, "go.mod")):
         return [("go vet", WHOLE, ["go", "vet", "./..."])]
     return []

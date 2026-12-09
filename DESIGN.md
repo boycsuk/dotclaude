@@ -662,7 +662,9 @@ Designs are now made in Claude Code as Artifacts of the Design type: a `canvas.j
 - **Chosen ideas are routed, not built in place**: large or ambiguous to `/plan-feature`, UI changes to `/implement-ui` (design first when a `docs/design/` spec exists), small ones implemented here in series through `/commit`.
 - The defect category "Duplication & improvements" became "Duplication & simplification": with a mode called improvements, the old name invited the two to be confused.
 
-### 42. `implement-ui` can research the design in Refero first (revises §40) (2026-10-04)
+### 42. `implement-ui` can research the design in Refero first (revises §40) (2026-10-04) — retired 2026-12-10
+
+**Retired (2026-12-10):** the user removed the Refero research step. `/implement-ui` designs the canvas directly, `references/design-research.md` is gone, and `/init-project` no longer offers Refero. An existing user-scope `refero` MCP entry is the user's own and stays untouched. The reasoning below is kept as history.
 
 A canvas designed with no reference falls back on the model's defaults: the same palette, type scale and empty states every time. Refero is a paid, read-only MCP server over real product design: styles (tokens, roles and do/don't rules extracted from real sites), screens (web and iOS) and flows (multi-step journeys). Its tool reference is at doc.refero.design/mcp/tools.
 
@@ -790,6 +792,42 @@ A design was spread over a canvas on claude.ai, `docs/ui.md` (tokens and section
 - **Agents share one report contract:** the answer or verdict first, findings as `path:line — problem — why — fix` tagged verified or static, `Sources:` after web research, and the caller's format wins. `code-reviewer` reviews the whole branch on a clean feature branch, checks SPEC.md, and separates what the diff introduced from older debt; `debugger` names the regression test; `db-inspector` finds a lone SQLite file without `DATABASE_URL`, caps itself with `maxTurns`, and returns INCONCLUSIVE, never FAIL, for a query it refused to run.
 
 **Open.** The docs now say path-scoped rules attach on Read, Write or Edit; the repo's caveats (and `read-before-write`'s rationale) still say Read only, after anthropics/claude-code#23478. A live probe with an `InstructionsLoaded` hook decides it; until then the caveats stay.
+
+### 54. `/audit` finds duplicated concepts and proposes the architecture that unifies them (2026-12-10)
+
+The Duplication category found only text pasted twice: its definition was copy-pasted logic and near-duplicate functions, its detector `jscpd`, and Deep fanned out per module. A whole-system review of a large project (aegis, 2026-12) showed where the expensive duplication is: one concept decided in several places, each its own way (six definitions of "running", six notification paths, three JSON readers with different rules). None is a copy, so the detector misses it, and it lives between modules, so a per-module agent cannot see it. Nothing in the report format could carry a fix that spans modules either: findings were one line each, with "the fix in a sentence".
+
+- **Inside the defect mode, not a third mode.** The user wanted it where duplication is already looked for. It extends the Duplication category through `references/concept-duplication.md`, read only when that category is selected, so the other categories pay nothing.
+- **Per subsystem, not per module.** The slices cross modules and each owns one kind of decision; agents return concept, places (`path:line`), divergence, proposed owner, deletions and users.
+- **Verified at the source before reporting**, as every subagent claim is (`rules/ai-collaboration.md`).
+- **An owners map and options per subsystem**, the complete option first: one owner, every user moved, the old code deleted, and a test or lint against a new copy.
+- **"Decide the architecture" as a next step**, through AskUserQuestion per subsystem, then `/plan-feature` with failing tests, deletion lists and waves on disjoint files. Moving code stays the user's decision, as every fix after an audit is.
+
+**Rejected:** a separate `/audit unify` mode. It would have split duplication across two entry points, and a user asking for duplication would get only half of it.
+
+### 55. The general doctrine of aegis's agents, copied into the rules (2026-12-10)
+
+aegis (the user's own agent orchestrator) hands its agents a written doctrine: the smallest complete change, fix at the root, red-first tests with expectations from the spec, never bending an existing test, interface words, commit format. The user wanted the same discipline in their own sessions, so the general parts are copied here, rewritten for Claude Code; aegis keeps its own copy for the agents it launches in projects without dotclaude, and nothing ties the two.
+
+- **`tests.md`** joins code-quality and security on the source-file glob; **one test-layout rule per language** (Rust, TypeScript, Python, PHP, Kotlin, Swift) loads only on that language's files and yields to a layout the project already has. Stack-specific content belongs in the project (§4), but a default that steps aside for the project's own layout costs a project nothing and saves re-deciding it in each.
+- **`interface-words.md`** loads on translation catalogues and UI source files.
+- **Where the two disagreed**, the user chose:
+  - the project wins over a general rule, with a warning;
+  - an existing test changes only when the task asks or the user approves;
+  - test cheaply while building and broadly at the end;
+  - ask what matters (ambiguity, money, security, the machine, destructive or very large changes) and decide the rest, saying so;
+  - constants beside their use rather than central config, split by job, logs at boundaries;
+  - `TODO`/`FIXME` forbidden;
+  - a body on every code commit, no refactor mixed with a feature, no AI-tell words;
+  - never commit on main, merge locally, push only by the user's choice.
+
+### 56. `guard-push-main` asks before a tag push (revises §18) (2026-12-10)
+
+A tag reaches everyone who fetches and is rarely taken back, and a release pipeline often fires on it, yet the hook let any tag through. Pushing is the user's decision (`rules/workflow.md`), so a push with `--tags`, `--follow-tags`, a `tag <name>` or `refs/tags/` refspec, a refspec naming a local tag, or the deletion of a remote tag now **asks** rather than denies: the user can approve it in place. The `allowPushToMain` opt-out does not cover tags. Force, mirror and deleting main stay denied and are judged first.
+
+### 57. `verify-on-edit` checks only the edited Rust crate (2026-12-10)
+
+The Rust branch ran `cargo clippy -- -D warnings` over the whole workspace after every edit. In a large workspace that is the slowest command the project has, run dozens of times per task, for an answer the final verification gives anyway. The user's rule (`rules/tests.md`, `rules/workflow.md`) is to test cheaply while building and broadly at the end, so the hook now runs `cargo check -p <crate>` for the package whose `Cargo.toml` is nearest above the edited file, labelled "this crate"; with no package found it checks the workspace. Clippy and the full suite stay with `/verify`.
 
 ## Things deliberately not included
 

@@ -91,7 +91,11 @@ Then filter every idea through these, and drop what fails:
   component) is this mode's false positive, and it costs the report its
   credibility.
 - **In scope**: an idea the project's stated purpose (CLAUDE.md, README)
-  rules out is dropped, not softened.
+  rules out is dropped, not softened, and so is one that goes against a
+  decision the project recorded or a stated non-goal.
+
+An empty list is a valid result: when nothing survives the filters, say so
+rather than padding the report.
 
 Keep the **ten best** at most. The rest go in an "Also considered" line each,
 with the reason they did not make the list.

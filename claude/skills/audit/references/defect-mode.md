@@ -14,7 +14,7 @@ The categories come first and on their own, because auditing everything at once 
 
 - **Security** — vulnerabilities, hardcoded secrets, injection, missing authorization, unsafe deserialization. (Replaces the old `/security-review`.)
 - **Dead code** — unreferenced exports, orphaned files, unused dependencies, unreachable branches, endpoints nobody calls.
-- **Duplication & simplification** — copy-pasted logic, near-duplicate functions, N+1 queries, deep nesting, swallowed errors. (New capabilities are the improve mode, not this category.)
+- **Duplication & simplification** — copy-pasted logic, near-duplicate functions, N+1 queries, deep nesting, swallowed errors, and **one concept decided in several places** (several definitions of the same state, several readers of the same settings, several paths that do the same job), with the architecture that gives each concept a single owner. (New capabilities are the improve mode, not this category.)
 - **Comments & documentation** — comments that restate the code or narrate a past change, stale comments the code has outgrown, public APIs with no doc comment. Checks the project against `rules/code-quality.md`.
 - **Tests** — risky logic with no test, suites that only cover the happy path, and tests that exercise a different entry point than production does (see §4 — that divergence is often the most valuable finding in the whole run).
 - **Styles & components** *(web/UI projects only — omit this option entirely otherwise)* — repeated declaration blocks, hardcoded colours/spacing that should be tokens, dead selectors, and markup repeated 3+ times that wants to be a component.
@@ -96,7 +96,7 @@ A wide fan-out can hit a rate or usage limit partway through, and the agents tha
 
 **Dead code.** Unreferenced exports, unreachable branches, feature flags that are never false, commented-out blocks, orphaned files, dependencies nothing imports, endpoints no client calls, DB columns nothing reads. For each: state how you confirmed nothing references it, and say if the check was static-only.
 
-**Duplication & simplification.** Copy-pasted logic that should be one function, near-duplicate functions differing by a constant, deep nesting that early returns would flatten, N+1 queries, sync I/O in hot paths, missing indexes, error handling that swallows failures.
+**Duplication & simplification.** Copy-pasted logic that should be one function, near-duplicate functions differing by a constant, deep nesting that early returns would flatten, N+1 queries, sync I/O in hot paths, missing indexes, error handling that swallows failures. Then the duplicated *concepts*, which no copy detector finds: read `references/concept-duplication.md` and follow it. It fans this category out per subsystem rather than per module, reports an owners map with options per subsystem, and adds "decide the architecture" to the next steps.
 
 **Comments & documentation.** Judge against `~/.claude/rules/code-quality.md`, which is the standard this project holds itself to — read it rather than inventing criteria.
 - *Comments that should not exist*: paraphrases of the line below them; narration of a past change ("added X per request", "fixed the bug here"); decorative section banners; anything referencing a conversation instead of the code; plan positions and roadmap speculation ("Step 7, deliberately last", "the fallback, if it ever stalls…"); pointers into the project's own docs ("see CLAUDE.md, 'Scope non-goals'", "SPEC.md §4") in place of the reason itself. The `comment-hygiene` hook catches only the literal forms, so the paraphrased ones ("this part was built last") are this pass's job.
@@ -137,11 +137,12 @@ Group by dimension, and inside each, order by severity. Every finding needs:
 Close with:
 - What was **not** covered: dimensions skipped, tools missing, directories out of scope.
 - A short **suggested order of attack** — what to fix first for the best safety-to-effort ratio.
+- For a finding that recurs (the same kind in several places, or one an earlier audit already reported), propose the deterministic check that would catch it next time: a lint rule, a test, a hook.
 
 Do not inflate the report. A short list of real problems is worth more than fifty stylistic nits; if a dimension came back clean, say so in one line and move on.
 
 ## 5. Offer next steps
 
-Fixing is a separate decision from finding. Offer via `AskUserQuestion`: fix the critical findings now / write them to a file for later / just leave the report. Never start refactoring off the back of an audit without asking — an audit touches code the user did not ask you to change.
+Fixing is a separate decision from finding. Offer via `AskUserQuestion`: fix the critical findings now / write them to a file for later / just leave the report — plus **decide the architecture** when the owners map of duplicated concepts holds anything (`references/concept-duplication.md` §4). Never start refactoring off the back of an audit without asking — an audit touches code the user did not ask you to change.
 
 If the user opts to fix, **apply in series, in this thread** — no fan-out (see §0 of the skill). Work in small committed chunks grouped by concern rather than one giant change — each commit through `/commit`, so its confirmation gate and the CHANGELOG entry still apply — verify each chunk with the project's own tests and linters, and keep the findings file open as the worklist so an interruption costs one chunk, not the session. Reproduce a bug before fixing it and pin it with a test where the project has one: several findings in any audit look real and are not.

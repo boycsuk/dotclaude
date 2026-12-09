@@ -64,7 +64,9 @@ not a listing to transcribe.
 ## 1. Make or extend the design
 
 When the user wants a UI and brings no reference, the deliverable is the
-design, not code. Read `references/design-canvas.md` and follow it:
+design, not code. Read `references/design-craft.md` (tokens from the product,
+real products and two or three directions to choose from, the craft list
+checked on every artboard) and `references/design-canvas.md`, and follow them:
 
 - **One canvas per project.** Extend the canvas `docs/design/README.md` names;
   start one only when it names none.
@@ -78,11 +80,8 @@ design, not code. Read `references/design-canvas.md` and follow it:
 - **Experiments are explorations**, outside the main index, until the user
   promotes or discards them.
 
-If the session has the Refero MCP tools (`refero_search_styles` and
-siblings), ask through AskUserQuestion whether to research references in
-Refero first or design directly; on research, follow
-`references/design-research.md` before the first artboard. Iterate with the
-user until they approve the canvas, then continue with its link.
+Iterate with the user until they approve the canvas, then continue with its
+link.
 
 ## 2. Tokens into docs/design/tokens.json
 
@@ -175,7 +174,9 @@ Per unit:
    artboard, every variant and state; a screen against its artboard, at its
    default and its narrow size. Get an image of what the code draws, in the
    spec's state, compare it against the reference, list the concrete
-   differences, fix them, and look again. Then walk the unit's
+   differences, fix them, and look again; measure what can be measured
+   (contrast, sizes and spacing against the tokens, focus order, overflow)
+   rather than judging it by eye. Then walk the unit's
    `## Acceptance` list and tick each line only once you have seen it hold.
    Both depend on the target, so read `references/visual-verification.md` at
    the first unit: browser MCP for web; the toolkit's windowless rendering for

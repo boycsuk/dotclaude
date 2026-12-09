@@ -123,6 +123,7 @@ If the query errors, quote the database error verbatim — except a password ins
    - "row X exists with column Y=Z" → `SELECT count(*) FROM <t> WHERE <pred>` then `SELECT <cols> FROM <t> WHERE <pred> LIMIT 5`.
    - "index exists" → `SELECT indexname FROM pg_indexes WHERE tablename='...'` / `SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='...'`.
    - "column moved between tables" → introspect both schemas via `\d` / `.schema` and the source table for residual data.
+   - "every row satisfies a rule" → a query that returns **one row per violation** (`SELECT <key>, <cols> FROM <t> WHERE NOT (<rule>) LIMIT 20`) plus its `count(*)`: zero rows passes, and each returned row is evidence naming what breaks it.
 4. Validate each SQL string against the rules above. Execute.
 5. Synthesize the verdict or answer. Quote the minimum evidence.
 

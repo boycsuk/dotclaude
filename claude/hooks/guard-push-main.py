@@ -1,5 +1,5 @@
 # hook-kind: guard
-"""PreToolUse hook on Bash/PowerShell: block force pushes and direct pushes to main/master.
+"""PreToolUse hook on Bash/PowerShell: block force pushes and direct pushes to main/master; ask before a tag push.
 
 Deny, never opt-out (they rewrite or delete shared history):
   - a force push: -f / --force* (also bundled, `-uf`, or abbreviated), a
@@ -163,21 +163,43 @@ def judge_push(args, opts, repo):
     return None, None
 
 
+def tag_detail(args, repo):
+    """What makes a push publish or delete a tag, or None: tags reach everyone and rarely come back."""
+    flags, positional = parse_push(args)
+    if "--tags" in flags:
+        return "--tags pushes every local tag"
+    if "--follow-tags" in flags and "--no-follow-tags" not in flags:
+        return "--follow-tags pushes the annotated tags it reaches"
+    refspecs = positional[1:]
+    for i, spec in enumerate(refspecs):
+        if spec == "tag" and i + 1 < len(refspecs):
+            return f"the tag {refspecs[i + 1]}"
+        for side in spec.lstrip("+").split(":"):
+            ref = re.sub(r"^refs/", "", side)
+            if ref.startswith("tags/"):
+                return f"the tag {ref[5:]}"
+            if (side and git_out(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{side}")
+                    and not git_out(repo, "rev-parse", "--verify", "--quiet", f"refs/heads/{side}")):
+                return f"the tag {side}"
+    return None
+
+
 def start_dir(payload):
     cwd = payload.get("cwd")
     return cwd if isinstance(cwd, str) and os.path.isdir(cwd) else os.getcwd()
 
 
 def judge(command, payload):
-    """The deny reason for `command`, or None to let it run."""
+    """("deny" | "ask", reason) for `command`, or None to let it run."""
     import shellwords                            # loaded only past the prefilter: most commands never get here
     segments = shellwords.segments(command, shellwords.shell_of(payload))
     if segments is None:
         if hookio.mentions(command, "git") and hookio.mentions(command, "push"):
-            return ("BLOCKED: this looks like a git push, but its quoting cannot be parsed, so "
-                    "its target cannot be checked. Fix the quoting, or the user runs it manually.")
+            return "deny", ("BLOCKED: this looks like a git push, but its quoting cannot be parsed, so "
+                            "its target cannot be checked. Fix the quoting, or the user runs it manually.")
         return None
     cur = start_dir(payload)
+    ask = None
     for seg in segments:
         target = shellwords.chdir_target(shellwords.unwrap(seg))
         if target is not None:
@@ -198,23 +220,26 @@ def judge(command, payload):
             args = (shellwords.git_invocation(extra[0]) or ("push", extra[0][1:], {}))[1] + args
         verdict, detail = judge_push(args, opts, repo)
         if verdict == "FORCE":
-            return (f"BLOCKED: force push detected ({detail}). "
+            return "deny", (f"BLOCKED: force push detected ({detail}). "
                     "The user must run this manually if absolutely necessary.")
         if verdict == "MIRROR":
-            return ("BLOCKED: 'git push --mirror' can rewrite or delete remote refs — equivalent "
+            return "deny", ("BLOCKED: 'git push --mirror' can rewrite or delete remote refs — equivalent "
                     "to a force push. The user must run this manually if absolutely necessary.")
         if verdict == "DELETE":
-            return (f"BLOCKED: this would DELETE the remote '{detail}' branch — as destructive as "
+            return "deny", (f"BLOCKED: this would DELETE the remote '{detail}' branch — as destructive as "
                     "a force push. The user must run this manually if absolutely necessary.")
         if verdict == "MAIN":
             root = git_out(repo, "rev-parse", "--show-toplevel") or repo
-            if hookio.local_opt_out(payload, "allowPushToMain", root=root):
-                continue
-            return (f"BLOCKED: direct push to main/master (target branch: {detail}). Pushing main is "
+            if not hookio.local_opt_out(payload, "allowPushToMain", root=root):
+                return "deny", (f"BLOCKED: direct push to main/master (target branch: {detail}). Pushing main is "
                     "the user's decision: they push it from their own terminal, or, if this project "
                     "lives on main, set \"allowPushToMain\": true in .claude/settings.local.json "
                     "themselves. Do not push the feature branch instead, and do not edit that file.")
-    return None
+        tag = tag_detail(args, repo)
+        if tag and ask is None:
+            ask = ("This push publishes or deletes a tag (" + tag + "). A tag reaches everyone "
+                   "who fetches and is rarely taken back, so pushing one is the user's call.")
+    return ("ask", ask) if ask else None
 
 
 def main():
@@ -223,9 +248,13 @@ def main():
     command = tool_input.get("command") if isinstance(tool_input, dict) else None
     if not isinstance(command, str) or not hookio.mentions(command, "git"):
         return 0
-    reason = judge(command, payload)
-    if reason:
-        hookio.deny(reason)
+    verdict = judge(command, payload)
+    if verdict:
+        kind, reason = verdict
+        if kind == "deny":
+            hookio.deny(reason)
+        else:
+            hookio.ask(reason)
     return 0
 
 
