@@ -259,7 +259,7 @@ Remind the user:
 
 ## 7b. Branch workflow preference
 
-The central `guard-push-main` hook is always on: it blocks force push (always) and direct pushes to `main`/`master` (configurable). By default it assumes **branching** — `feature/*` and `fix/*` branches, merged into main locally with `--no-ff` (`/commit` offers the merge and pushes main, never the branch; no pull request involved). If the project will live entirely on main (solo project, prototype, scratch repo), the main-push block gets in the way.
+The central `guard-push-main` hook is always on: it blocks force push (always) and direct pushes to `main`/`master` (configurable), and asks before a push that publishes or deletes a tag. By default it assumes **branching** — `feature/*` and `fix/*` branches, merged into main locally with `--no-ff` (`/commit` offers the merge and pushes main, never the branch; no pull request involved). If the project will live entirely on main (solo project, prototype, scratch repo), the main-push block gets in the way.
 
 **Ask via AskUserQuestion:**
 

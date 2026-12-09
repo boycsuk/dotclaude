@@ -821,6 +821,10 @@ aegis (the user's own agent orchestrator) hands its agents a written doctrine: t
   - a body on every code commit, no refactor mixed with a feature, no AI-tell words;
   - never commit on main, merge locally, push only by the user's choice.
 
+### 56. `guard-push-main` asks before a tag push (revises §18) (2026-12-10)
+
+A tag reaches everyone who fetches and is rarely taken back, and a release pipeline often fires on it, yet the hook let any tag through. Pushing is the user's decision (`rules/workflow.md`), so a push with `--tags`, `--follow-tags`, a `tag <name>` or `refs/tags/` refspec, a refspec naming a local tag, or the deletion of a remote tag now **asks** rather than denies: the user can approve it in place. The `allowPushToMain` opt-out does not cover tags. Force, mirror and deleting main stay denied and are judged first.
+
 ## Things deliberately not included
 
 - **Pre-baked stack variants.** See decision 2.

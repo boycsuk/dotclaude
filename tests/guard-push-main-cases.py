@@ -29,7 +29,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pyhook  # noqa: E402
 
-BLOCK, ALLOW = "BLOCK", "ALLOW"
+BLOCK, ALLOW, ASK = "BLOCK", "ALLOW", "ask"
 
 # (command, expected, why)
 ON_MAIN = [
@@ -142,6 +142,16 @@ ON_FEATURE = [
     ("cat > notes.md <<'EOF'\n$(git push origin main)\nEOF", ALLOW,
      "a quoted heredoc delimiter leaves $( ) inert"),
     ("python3 notes.py 'it''s' # git push origin main", ALLOW, "the push is inside a comment"),
+    # A tag is published to everyone and rarely taken back: pushing one is the user's call.
+    ("git push --tags",                          ASK,   "--tags pushes every local tag"),
+    ("git push origin --tags",                   ASK,   "--tags after the remote"),
+    ("git push --follow-tags origin feature/z",  ASK,   "--follow-tags pushes the annotated tags it reaches"),
+    ("git push origin v1.0",                     ASK,   "a refspec naming a local tag"),
+    ("git push origin refs/tags/v1.0",           ASK,   "a fully qualified tag ref"),
+    ("git push origin tag v1.0",                 ASK,   "the `tag <name>` refspec form"),
+    ("git push origin :refs/tags/v1.0",          ASK,   "deleting a remote tag"),
+    ("git push origin --delete v1.0",            ASK,   "deleting a remote tag by name"),
+    ("git push --no-follow-tags origin feature/z", ALLOW, "tags explicitly left out"),
 ]
 
 # Run as the PowerShell tool: the command line is PowerShell syntax.
@@ -161,11 +171,15 @@ OPTOUT_ON_MAIN = [
     ("git push origin :main",                    BLOCK, "deleting main stays blocked under opt-out"),
     ("git push origin --delete main",            BLOCK, "deleting main stays blocked under opt-out"),
     ("git push --all origin",                    ALLOW, "--all just pushes branches; opt-out permits main"),
+    ("git push --tags",                          ASK,   "the main opt-out does not cover tags"),
+    ("git push origin main v1.0",                ASK,   "main is allowed, the tag still asks"),
 ]
 
 
 def make_repo():
-    return pyhook.git_repo(prefix="guard-push-main-")
+    repo = pyhook.git_repo(prefix="guard-push-main-")
+    pyhook.git(repo, "tag", "v1.0")
+    return repo
 
 
 def set_optout(repo, enabled):
