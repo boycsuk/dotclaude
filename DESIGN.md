@@ -805,6 +805,22 @@ The Duplication category found only text pasted twice: its definition was copy-p
 
 **Rejected:** a separate `/audit unify` mode. It would have split duplication across two entry points, and a user asking for duplication would get only half of it.
 
+### 55. The general doctrine of aegis's agents, copied into the rules (2026-12-10)
+
+aegis (the user's own agent orchestrator) hands its agents a written doctrine: the smallest complete change, fix at the root, red-first tests with expectations from the spec, never bending an existing test, interface words, commit format. The user wanted the same discipline in their own sessions, so the general parts are copied here, rewritten for Claude Code; aegis keeps its own copy for the agents it launches in projects without dotclaude, and nothing ties the two.
+
+- **`tests.md`** joins code-quality and security on the source-file glob; **one test-layout rule per language** (Rust, TypeScript, Python, PHP, Kotlin, Swift) loads only on that language's files and yields to a layout the project already has. Stack-specific content belongs in the project (§4), but a default that steps aside for the project's own layout costs a project nothing and saves re-deciding it in each.
+- **`interface-words.md`** loads on translation catalogues and UI source files.
+- **Where the two disagreed**, the user chose:
+  - the project wins over a general rule, with a warning;
+  - an existing test changes only when the task asks or the user approves;
+  - test cheaply while building and broadly at the end;
+  - ask what matters (ambiguity, money, security, the machine, destructive or very large changes) and decide the rest, saying so;
+  - constants beside their use rather than central config, split by job, logs at boundaries;
+  - `TODO`/`FIXME` forbidden;
+  - a body on every code commit, no refactor mixed with a feature, no AI-tell words;
+  - never commit on main, merge locally, push only by the user's choice.
+
 ## Things deliberately not included
 
 - **Pre-baked stack variants.** See decision 2.

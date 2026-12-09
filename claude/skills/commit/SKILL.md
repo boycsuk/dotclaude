@@ -79,8 +79,10 @@ Format: Keep a Changelog 1.1.0 — one line per change, present tense, descripti
 
 - Follow the repo's existing convention (look at `git log` recent messages).
 - Default: `<type>: <imperative description>` where type is feat/fix/refactor/docs/test/chore.
-- Subject line: one line, <72 characters, imperative.
-- Add a short body (blank line, then 1–3 lines) whenever the **why** does not fit in the subject — `workflow.md` requires the message to cover what AND why.
+- Subject line: one line, at most 60 characters, imperative, lower case after the type, no full stop.
+- A commit that changes code has a body (blank line, then a few lines of at most 72 characters) saying **why**; a formatting change or a typo may go without — `workflow.md` requires the message to cover what AND why.
+- One logical change: if the staged diff mixes a refactor with a feature, propose splitting it into two commits.
+- No file-by-file list of changes, and none of these words: leverage, utilize, seamless, robust, comprehensive, crucial, pivotal, delve, enhance, streamline, empower, elevate, foster, bolster, showcase, meticulous, effortless, groundbreaking, cutting-edge, state-of-the-art, game-changing, revolutionize, supercharge, tapestry, testament, ever-evolving, blazingly, "it is important/worth noting", "this commit", "this PR" (or their inflections). Say the fact instead.
 - No automatic co-author or sign-off lines unless the user requests them.
 
 ## 6. Confirm and commit

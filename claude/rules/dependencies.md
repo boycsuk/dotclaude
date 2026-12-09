@@ -37,10 +37,13 @@ paths:
 # Dependencies
 
 ## Minimize dependencies
-Every dependency is attack surface. Do not add packages for trivial things that can be solved with a few lines of code. The `guard-dependencies` hook asks the user before any command or manifest edit that adds one.
+Every dependency is attack surface. Add one only when the smallest complete change (`code-quality.md`) gets that far: never for what a few lines, the standard library or a dependency the project already has can do. The `guard-dependencies` hook asks the user before any command or manifest edit that adds one.
 
 ## Pin versions
-Use lockfiles and exact versions to avoid unexpected updates that introduce vulnerabilities or break the build.
+Use lockfiles and exact versions to avoid unexpected updates that introduce vulnerabilities or break the build. Commit the lockfile with the manifest.
+
+## Only what exists
+Use only libraries, functions and versions that exist and are maintained. When unsure of a signature or a version, say so and check the official documentation or registry; never write one from memory and hope.
 
 ## Audit regularly
 Use ecosystem tools to detect known vulnerabilities:

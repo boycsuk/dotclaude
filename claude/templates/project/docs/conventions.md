@@ -9,7 +9,8 @@
 >
 > **Relationship to Claude Code.** When the project is opened in Claude Code,
 > the same conventions are also loaded from the user's global rules
-> (`~/.claude/rules/`: `code-quality.md`, `security.md`, `dependencies.md`,
+> (`~/.claude/rules/`: `code-quality.md`, `tests.md` and one test-layout
+> rule per language, `interface-words.md`, `security.md`, `dependencies.md`,
 > `workflow.md`, `ai-collaboration.md`) — those are personal to each developer's machine and
 > are NOT checked into this repo, so a fresh clone will not contain them. This
 > file is what every contributor and non-Claude tool actually reads. If a
@@ -27,20 +28,34 @@
   read 2-3 sibling files and mimic their naming, error handling, structure,
   imports, and test layout. Consistency beats locally-"better" patterns.
   Exception: do not replicate a genuinely harmful pattern (security flaw,
-  broken type safety, a documented anti-pattern) — surface it instead.
-- **No speculative code.** Only what the requested functionality needs. Nothing
-  "just in case".
+  broken type safety, a documented anti-pattern) — surface it instead. What
+  the project already does wins over a general rule; when its code
+  contradicts its own written rule, point it out and ask.
+- **The smallest complete change.** Stop at the first step that holds: does it
+  need to exist; is it already in this code (search first, with more than one
+  wording); does the standard library or platform do it; does a dependency the
+  project has; is it one obvious line; only then the least code. Lazy about the
+  solution, never about the change: reach every caller, test and config. Never
+  cut validation at a trust boundary, data-loss error handling, security,
+  accessibility or anything asked. A deliberate shortcut goes in the report
+  with its limit, never in a code comment.
+- **Fix a failure at its root.** Find every caller of the failing code, fix the
+  cause once in the shared code, with a test that fails before the fix.
 - **Strict typing.** Type everything the language allows; lean on the type
-  system. Avoid `any`, `unwrap()`, `!.` and equivalents in production paths.
-- **Explicit error handling.** Every failed operation is logged or returned
-  with enough context to diagnose. No silently swallowed errors.
-- **Structured logging.** Levels (debug/info/warn/error) with context. Log
-  decisions, inputs to critical paths (redacted: never secrets or personal
-  data) and external-call boundaries, not just errors.
-- **Reusable, zero hardcoding.** Literals go to named constants or central
-  config; shared logic is abstracted, not duplicated. No magic numbers/strings
-  (`86400` → `SECONDS_PER_DAY`, `"admin"` → a named constant). A literal used
-  once in obvious local context (`if status == 200`) may stay raw.
+  system. No `any`, and no checker-silencing annotation without its reason on
+  the line. No wrapper types nobody needs.
+- **Explicit error handling.** Every failure is returned or logged with enough
+  context to find its cause; nothing swallowed. No `unwrap`/`expect`/`panic!`
+  or non-null `!` in production paths (tests may). Moved or merged code keeps
+  its error handling and validation.
+- **Structured logging.** Levels (debug/info/warn/error) with key-value
+  context. Log where an error is handled and at every boundary (another system,
+  a file, the network): what was asked, what came back, how long it took.
+  Never secrets or personal data. Print only from the entry point.
+- **Names and values.** A value with a meaning gets a named constant beside
+  the code that uses it (`86400` → `SECONDS_PER_DAY`); a value used once with
+  an obvious meaning (`if status == 200`) may stay. Don't move values into a
+  configuration nobody asked for. Descriptive file names, no abbreviations.
 - **Comments default to none; earn each one.** Only non-obvious whys deserve a
   comment: workarounds (with issue link), invariants, counterintuitive
   decisions, spec references, change warnings. One line by default. Never
@@ -49,26 +64,39 @@
   that produced it: no plan steps or phases ("Step 7, deliberately last"), no
   speculation about future work, no pointers into the project's own docs
   ("see CLAUDE.md, 'Scope non-goals'", "SPEC.md §4") — state the reason in the
-  comment itself. Delete comments your edit makes obsolete. All comments in
-  English.
+  comment itself. No `TODO`/`FIXME`: pending work goes in the report or the
+  tracker. Delete comments your edit makes obsolete. All comments in English.
 - **Document public APIs in the language's native doc format** (JSDoc,
   docstring/PEP 257, rustdoc, godoc…) — the deliberate exception to "never the
   what". One-line imperative summary; params/return only when name + type don't
   already say it; errors and side effects always. Don't duplicate what the type
   system declares. Private helpers only if non-obvious.
 - **Flat over nested.** Validate and early-return at the top; keep the happy
-  path flat. More than ~2 levels of nesting → refactor into named helpers.
-- **Tests with explicit intent.** Before writing tests, list the cases: the
-  happy path, at least one edge or failure case, and the expected result of
-  each. Ask only if the expected behavior is unclear.
+  path flat; at most two levels of nesting. Split by job, never by line count.
+- **Tests.** Risky logic leaves a test that fails when it breaks. List the
+  cases first (normal, edge or failure) with expected results taken from the
+  spec, never from the code. Red first: see each test fail on the code before
+  the change; a bug fix brings a test that builds and fails before the fix.
+  Property tests for stated rules, snapshots for output people read; test the
+  entry point production uses. Never change or delete an existing test to make
+  a change pass unless the task is to change it or the maintainer approves.
+  A flaky test is fixed at its cause, never retried or skipped. Test cheaply
+  while building; run the full suite at the final verification. Where a test
+  goes and how it is named follows the project, else its language's defaults.
+- **Interface words.** Text a person reads says what this is, what happened or
+  what to do next, with facts the code shows; titles name the task, errors give
+  the fix, empty states say how to fill them; no "we", no jokes, no
+  exclamation marks; one name per thing across languages.
 - **Verify external references.** Only use libraries/APIs that verifiably exist
   and are maintained. If unsure of a signature or version, say so.
 - **Match logic to the domain.** Pick the data structure/algorithm that maps to
   the real use case (a FIFO queue for a waiting line, not a stack). Ask if the
   requirement is ambiguous.
-- **Scalability awareness.** State the complexity of non-trivial algorithms;
-  watch for O(n²) where O(n log n) is possible, N+1 queries, missing indexes,
-  sync calls that should be async.
+- **Scalability awareness.** Write for the load the project states. State the
+  complexity of non-trivial algorithms; watch for check-then-write without a
+  lock, lists that only grow, O(n²) where O(n log n) is possible, N+1 queries,
+  missing indexes, sync calls that should be async. A large slowdown is a fix;
+  a small gain is a suggestion.
 - **Leave lint, types and formatting to the tools.** Formatting, import
   order, and naming are the linter's and formatter's job — run them, don't
   burn effort correcting style by hand.
@@ -147,22 +175,26 @@
 ## Dependencies
 
 - **Minimize.** Every dependency is attack surface; don't add a package for
-  what a few lines of code solve. Confirm every new dependency with the
-  maintainer.
-- **Pin.** Lockfiles and exact versions, so an update never arrives unasked.
+  what a few lines, the standard library or an existing dependency solve.
+  Confirm every new dependency with the maintainer.
+- **Pin.** Lockfiles and exact versions, so an update never arrives unasked;
+  commit the lockfile with the manifest.
+- **Only what exists.** Never write a signature or version from memory; check
+  the official documentation or registry.
 - **Audit regularly** with the ecosystem tool: `npm audit`, `pip-audit`,
   `cargo audit`, `govulncheck`.
 
 ## Workflow & git
 
-- **One feature/fix per branch** (`feature/<name>`, `fix/<name>`); merge to
-  `main` only when complete and verified. (Developers using dotclaude have a
-  central hook that blocks direct pushes to main — unless this project opts out
-  — and every force push; other tools follow the same discipline by hand.)
-  Feature branches stay local: finished work is merged into `main` with
-  `--no-ff`, and only `main` is pushed.
-- **Atomic commits:** one logical change each; the message covers what and why.
-  Never `--amend` without explicit confirmation. **Never add a
+- **One feature/fix per branch** (`feature/<name>`, `fix/<name>`); never commit
+  straight on `main`; merge into it locally (`--no-ff`) only when complete and
+  verified. Pushing is the maintainer's decision; never force-push. (Developers
+  using dotclaude have a central hook that blocks direct pushes to main —
+  unless this project opts out — and every force push.)
+- **Atomic commits:** one logical change each, never a refactor mixed with a
+  feature. Follow the log's style; subject at most 60 characters; a code commit
+  has a body saying why; no file-by-file list, no AI-tell words. Never
+  `--amend` without explicit confirmation, never `--no-verify`. **Never add a
   `Co-Authored-By` / `Signed-off-by` trailer** unless the project requires
   one (e.g. DCO sign-off). Commit messages in English, no emojis.
 - **Work in small chunks** — one function/bug/feature at a time.
@@ -176,8 +208,11 @@
   touches I/O, auth or dependencies a security review before merging. (In
   Claude Code: `/changes`, the `code-reviewer` agent, `/code-review` for a
   quick bug pass, `/audit` with the This-branch scope or for code at rest.)
-- **Understand before implementing.** Ask when requirements are ambiguous;
-  don't write code on a guess.
+- **Ask what matters, decide the rest.** Ask when what is wanted is ambiguous,
+  and before money, security, the machine, destructive or very large changes
+  (schema, architecture, API shape, a new dependency). Decide other doubts
+  (docs, then community practice, then judgment; the option easier to undo and
+  closer to what exists) and say what you chose.
 - **Keep the contract docs true.** If a change alters a contract, update the
   matching file (`docs/backend.md`, `docs/design/`, `docs/user-stories.md`).
 
