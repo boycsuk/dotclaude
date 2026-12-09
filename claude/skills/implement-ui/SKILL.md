@@ -78,11 +78,8 @@ design, not code. Read `references/design-canvas.md` and follow it:
 - **Experiments are explorations**, outside the main index, until the user
   promotes or discards them.
 
-If the session has the Refero MCP tools (`refero_search_styles` and
-siblings), ask through AskUserQuestion whether to research references in
-Refero first or design directly; on research, follow
-`references/design-research.md` before the first artboard. Iterate with the
-user until they approve the canvas, then continue with its link.
+Iterate with the user until they approve the canvas, then continue with its
+link.
 
 ## 2. Tokens into docs/design/tokens.json
 

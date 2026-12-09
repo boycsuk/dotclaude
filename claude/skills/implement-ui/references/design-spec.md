@@ -127,17 +127,11 @@ Only what applies across screens; a rule of one screen lives in its spec>
 | Screen | Status | Components |
 |--------|--------|------------|
 | [Orders](screens/orders/README.md) | implemented | `nav-bar`, `data-table` |
-
-## References
-
-- Style: <title> (<url>, Refero <uuid>)
-- Orders: <refero_url of each screen or flow it drew on>
 ```
 
 `## Sections` is the map of every top-level area a user can reach, platform
 parity by default (annotate a platform only when a section exists on some
-clients and not others). `## References` exists only when the canvas carries a
-`References` note (`design-research.md`); copy it from there.
+clients and not others).
 
 Status is `designed` (spec written), `implemented` (code exists) or
 `verified` (passed the visual gate with every acceptance line checked). The

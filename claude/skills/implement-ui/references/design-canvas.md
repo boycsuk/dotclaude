@@ -68,8 +68,7 @@ Say which components you reused, extended or created before drawing.
 
 1. **Reuse the project's tokens.** When `docs/design/tokens.json` exists, the
    canvas uses exactly those values, inline (`design-tokens.md`).
-   Otherwise commit to a small system, taken from the chosen style when
-   `design-research.md` ran; it becomes `docs/design/tokens.json`. Inline styles
+   Otherwise commit to a small system; it becomes `docs/design/tokens.json`. Inline styles
    use values from the scale only, so every size maps to one token.
 2. **One piece, one place.** Every element that appears more than once or has
    options (table, form, card, nav bar, modal, button with variants) is its own

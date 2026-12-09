@@ -662,7 +662,9 @@ Designs are now made in Claude Code as Artifacts of the Design type: a `canvas.j
 - **Chosen ideas are routed, not built in place**: large or ambiguous to `/plan-feature`, UI changes to `/implement-ui` (design first when a `docs/design/` spec exists), small ones implemented here in series through `/commit`.
 - The defect category "Duplication & improvements" became "Duplication & simplification": with a mode called improvements, the old name invited the two to be confused.
 
-### 42. `implement-ui` can research the design in Refero first (revises §40) (2026-10-04)
+### 42. `implement-ui` can research the design in Refero first (revises §40) (2026-10-04) — retired 2026-12-10
+
+**Retired (2026-12-10):** the user removed the Refero research step. `/implement-ui` designs the canvas directly, `references/design-research.md` is gone, and `/init-project` no longer offers Refero. An existing user-scope `refero` MCP entry is the user's own and stays untouched. The reasoning below is kept as history.
 
 A canvas designed with no reference falls back on the model's defaults: the same palette, type scale and empty states every time. Refero is a paid, read-only MCP server over real product design: styles (tokens, roles and do/don't rules extracted from real sites), screens (web and iOS) and flows (multi-step journeys). Its tool reference is at doc.refero.design/mcp/tools.
 
