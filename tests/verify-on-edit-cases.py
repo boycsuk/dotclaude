@@ -241,6 +241,7 @@ def main():
 RUST_SCOPE_CASES = (
     ("a workspace member's file checks only that crate", "crates/alpha/src/lib.rs", "check --quiet --message-format=short -p alpha"),
     ("a file of the root package checks that package", "src/main.rs", "check --quiet --message-format=short -p rootpkg"),
+    ("an array before `name` in [package] still finds the crate", "crates/beta/src/lib.rs", "check --quiet --message-format=short -p beta"),
 )
 
 
@@ -252,10 +253,13 @@ def rust_scope_cases(runners):
         bindir = os.path.join(root, "_bin")
         log = os.path.join(root, "cargo.log")
         with open(os.path.join(root, "Cargo.toml"), "w") as fh:
-            fh.write('[package]\nname = "rootpkg"\n\n[workspace]\nmembers = ["crates/alpha"]\n')
+            fh.write('[package]\nname = "rootpkg"\n\n[workspace]\nmembers = ["crates/alpha", "crates/beta"]\n')
         os.makedirs(os.path.join(root, "crates", "alpha", "src"))
         with open(os.path.join(root, "crates", "alpha", "Cargo.toml"), "w") as fh:
             fh.write('[package]\nname = "alpha"\n')
+        os.makedirs(os.path.join(root, "crates", "beta", "src"))
+        with open(os.path.join(root, "crates", "beta", "Cargo.toml"), "w") as fh:
+            fh.write('[package]\nauthors = ["A <a@example.com>"]\nkeywords = ["x"]\nname = "beta"\n\n[dependencies]\nname = "not-this"\n')
         write_stub(bindir, "cargo", log=log)
         target = os.path.join(root, rel)
         os.makedirs(os.path.dirname(target), exist_ok=True)

@@ -123,21 +123,46 @@ def python_checks(root, file):
     return checks
 
 
-def crate_of(root, file):
-    """The package name of the nearest Cargo.toml above `file` (within `root`), or None."""
+def package_name(text):
+    """`[package] name` of a Cargo.toml's text, or None (a virtual workspace has none)."""
+    try:
+        import tomllib                           # Python 3.11+
+    except ImportError:
+        tomllib = None
+    if tomllib:
+        try:
+            name = tomllib.loads(text).get("package", {}).get("name")
+        except (tomllib.TOMLDecodeError, AttributeError):
+            return None
+        return name if isinstance(name, str) else None
     import re
+    section = None
+    for line in text.splitlines():
+        header = re.match(r"\s*\[([^\[\]]+)\]\s*(#.*)?$", line)
+        if header:
+            section = header.group(1).strip()
+            continue
+        found = re.match(r"\s*name\s*=\s*[\"']([^\"']+)[\"']", line)
+        if section == "package" and found:
+            return found.group(1)
+    return None
+
+
+def crate_of(root, file):
+    """The package of the nearest Cargo.toml above `file` (within `root`), or None.
+
+    The nearest manifest decides: one without a package (a virtual workspace)
+    means the whole workspace, never a crate further up.
+    """
     folder = os.path.dirname(os.path.abspath(file))
     while inside(os.path.join(folder, "x"), root):
         manifest = os.path.join(folder, "Cargo.toml")
         if os.path.isfile(manifest):
             try:
                 with open(manifest, encoding="utf-8") as fh:
-                    text = fh.read()
-            except OSError:
+                    return package_name(fh.read())
+            except (OSError, UnicodeDecodeError):
                 return None
-            section = re.search(r"(?ms)^\[package\][^\[]*?^\s*name\s*=\s*[\"']([^\"']+)[\"']", text)
-            if section:
-                return section.group(1)
         if os.path.normcase(folder) == os.path.normcase(os.path.abspath(root)):
             return None
         folder = os.path.dirname(folder)
