@@ -825,6 +825,10 @@ aegis (the user's own agent orchestrator) hands its agents a written doctrine: t
 
 A tag reaches everyone who fetches and is rarely taken back, and a release pipeline often fires on it, yet the hook let any tag through. Pushing is the user's decision (`rules/workflow.md`), so a push with `--tags`, `--follow-tags`, a `tag <name>` or `refs/tags/` refspec, a refspec naming a local tag, or the deletion of a remote tag now **asks** rather than denies: the user can approve it in place. The `allowPushToMain` opt-out does not cover tags. Force, mirror and deleting main stay denied and are judged first.
 
+### 57. `verify-on-edit` checks only the edited Rust crate (2026-12-10)
+
+The Rust branch ran `cargo clippy -- -D warnings` over the whole workspace after every edit. In a large workspace that is the slowest command the project has, run dozens of times per task, for an answer the final verification gives anyway. The user's rule (`rules/tests.md`, `rules/workflow.md`) is to test cheaply while building and broadly at the end, so the hook now runs `cargo check -p <crate>` for the package whose `Cargo.toml` is nearest above the edited file, labelled "this crate"; with no package found it checks the workspace. Clippy and the full suite stay with `/verify`.
+
 ## Things deliberately not included
 
 - **Pre-baked stack variants.** See decision 2.

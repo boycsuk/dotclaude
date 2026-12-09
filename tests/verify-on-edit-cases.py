@@ -140,7 +140,7 @@ CASES = [
      "the typecheck script, not only lint"),
     ("the lockfile's runner is used", "js-pnpm-project", "src/app.ts", FAIL,
      "pnpm-lock.yaml selects pnpm; npm would have passed"),
-    ("clippy failure surfaces", "rs-clippy-fails", "src/main.rs", FAIL, "the Rust branch"),
+    ("cargo check failure surfaces", "rs-clippy-fails", "src/main.rs", FAIL, "the Rust branch"),
     ("go vet failure surfaces", "go-vet-fails", "main.go", FAIL, "the Go branch"),
 ]
 
@@ -229,8 +229,46 @@ def main():
             print(f"  FAIL ({rname}) ruff must be labelled as checking this file: {err[0][:200]!r}")
 
     failures += build_lock_cases()
+    failures += rust_scope_cases(runners)
 
-    return pyhook.finish("verify-on-edit", failures, len(CASES) + 3 + len(LOCK_CASES), args.pwsh)
+    return pyhook.finish("verify-on-edit", failures,
+                         len(CASES) + 3 + len(LOCK_CASES) + len(RUST_SCOPE_CASES), args.pwsh)
+
+
+# While editing, a Rust check stays cheap: `cargo check` of the crate the file
+# belongs to. Clippy over the whole workspace is the final verification's job,
+# and running it on every edit made each edit of a large workspace wait on it.
+RUST_SCOPE_CASES = (
+    ("a workspace member's file checks only that crate", "crates/alpha/src/lib.rs", "check --quiet --message-format=short -p alpha"),
+    ("a file of the root package checks that package", "src/main.rs", "check --quiet --message-format=short -p rootpkg"),
+)
+
+
+def rust_scope_cases(runners):
+    failures = 0
+    for name, rel, want in RUST_SCOPE_CASES:
+        root = tempfile.mkdtemp()
+        atexit.register(shutil.rmtree, root, True)
+        bindir = os.path.join(root, "_bin")
+        log = os.path.join(root, "cargo.log")
+        with open(os.path.join(root, "Cargo.toml"), "w") as fh:
+            fh.write('[package]\nname = "rootpkg"\n\n[workspace]\nmembers = ["crates/alpha"]\n')
+        os.makedirs(os.path.join(root, "crates", "alpha", "src"))
+        with open(os.path.join(root, "crates", "alpha", "Cargo.toml"), "w") as fh:
+            fh.write('[package]\nname = "alpha"\n')
+        write_stub(bindir, "cargo", log=log)
+        target = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        open(target, "w").close()
+        for rname, runner in runners:
+            if os.path.exists(log):
+                os.remove(log)
+            invoke(runner, root, bindir, target)
+            ran = open(log).read().strip() if os.path.exists(log) else "(nothing)"
+            if ran != want:
+                failures += 1
+                print(f"  FAIL ({rname}) {name}: ran `cargo {ran}`, want `cargo {want}`")
+    return failures
 
 
 # Builds that take turns on `target/build.lock` (parallel agents each in a
