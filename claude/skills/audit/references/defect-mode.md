@@ -137,6 +137,7 @@ Group by dimension, and inside each, order by severity. Every finding needs:
 Close with:
 - What was **not** covered: dimensions skipped, tools missing, directories out of scope.
 - A short **suggested order of attack** — what to fix first for the best safety-to-effort ratio.
+- For a finding that recurs (the same kind in several places, or one an earlier audit already reported), propose the deterministic check that would catch it next time: a lint rule, a test, a hook.
 
 Do not inflate the report. A short list of real problems is worth more than fifty stylistic nits; if a dimension came back clean, say so in one line and move on.
 

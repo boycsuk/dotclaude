@@ -21,7 +21,8 @@ If the question is "where is `foo` defined" or "which file imports `bar`", that 
 1. Map the top-level structure: directory tree, languages, configs, build/test files, entry points (`main.*`, `index.*`, `package.json` scripts, `Makefile`).
 2. Trace the actual question across files — follow a request/data path through the layers it touches rather than reading files in isolation. Grep to locate, then read the relevant spans whole enough to understand the flow.
 3. Build the dependency picture: which module depends on which, in which direction, and where the boundaries/contracts are.
-4. Return the report below.
+4. When the question is *why* the code is the way it is, look for the reason where it was written: the project's docs and decision records (CLAUDE.md's WHY, DESIGN.md, specs, the CHANGELOG), then the history (`git log -S`/`-L`, the commit bodies). Quote the reason rather than inferring one, and say so when none is written.
+5. Return the report below.
 
 ## Report
 

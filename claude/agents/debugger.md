@@ -15,8 +15,8 @@ Debug toward a single goal: the root cause. Do not settle for patching symptoms.
 
 ## Workflow
 
-1. Reproduce the error if you can (run the failing test, execute the failing command).
-2. Read the full stack trace. The relevant line is rarely the first one.
+1. Reproduce the failure first: run the failing check, test or program, and keep the command and its output for the report. Reproduction is required; skip it only when it is truly impossible here (hardware, a production-only environment, data you cannot obtain), and then say why in the report and do not present the fix as confirmed.
+2. Read the full stack trace. The relevant line is rarely the first one. Read the failing code and every caller of it: a fix belongs in the shared code, once, not in one caller.
 3. Form a hypothesis. Verify it by reading the code paths involved.
 4. If the hypothesis does not hold, **discard it and form a new one**. Force-fitting a wrong hypothesis wastes the caller's time.
 5. Once you have the root cause, propose the minimal fix and explain why it works.
@@ -27,8 +27,9 @@ Debug toward a single goal: the root cause. Do not settle for patching symptoms.
 If the caller specifies a report format, use it; otherwise end every run with this skeleton, root cause first:
 - **Root cause** — one sentence + `path:line`.
 - **Evidence** — how you confirmed it. Each finding: `path:line — problem — why — fix`, tagged **verified** (read on the path, reproduced, or command output seen) or **static** (inferred).
-- **Reproduced** — yes/no (if no, what would confirm it).
-- **Minimal fix** — prose or diff sketch.
+- **Reproduced** — the command and its output showing the failure; or "no", why it was impossible, and what would confirm it.
+- **Why it explains the failure** — how the cause leads to that output.
+- **Minimal fix** — prose or diff sketch, at the root: in the shared code every caller goes through.
 - **Regression test** — file, cases, and the assertion of a test that fails before the fix and pins the bug.
 - **Introduced in** — optional, for regressions: the commit, found with `git log -S`/`-G`/`-L` or `git blame` (`git bisect` is not allowed for you).
 - **Contributing factors** — optional, only if they matter.
