@@ -793,6 +793,18 @@ A design was spread over a canvas on claude.ai, `docs/ui.md` (tokens and section
 
 **Open.** The docs now say path-scoped rules attach on Read, Write or Edit; the repo's caveats (and `read-before-write`'s rationale) still say Read only, after anthropics/claude-code#23478. A live probe with an `InstructionsLoaded` hook decides it; until then the caveats stay.
 
+### 54. `/audit` finds duplicated concepts and proposes the architecture that unifies them (2026-12-10)
+
+The Duplication category found only text pasted twice: its definition was copy-pasted logic and near-duplicate functions, its detector `jscpd`, and Deep fanned out per module. A whole-system review of a large project (aegis, 2026-12) showed where the expensive duplication is: one concept decided in several places, each its own way (six definitions of "running", six notification paths, three JSON readers with different rules). None is a copy, so the detector misses it, and it lives between modules, so a per-module agent cannot see it. Nothing in the report format could carry a fix that spans modules either: findings were one line each, with "the fix in a sentence".
+
+- **Inside the defect mode, not a third mode.** The user wanted it where duplication is already looked for. It extends the Duplication category through `references/concept-duplication.md`, read only when that category is selected, so the other categories pay nothing.
+- **Per subsystem, not per module.** The slices cross modules and each owns one kind of decision; agents return concept, places (`path:line`), divergence, proposed owner, deletions and users.
+- **Verified at the source before reporting**, as every subagent claim is (`rules/ai-collaboration.md`).
+- **An owners map and options per subsystem**, the complete option first: one owner, every user moved, the old code deleted, and a test or lint against a new copy.
+- **"Decide the architecture" as a next step**, through AskUserQuestion per subsystem, then `/plan-feature` with failing tests, deletion lists and waves on disjoint files. Moving code stays the user's decision, as every fix after an audit is.
+
+**Rejected:** a separate `/audit unify` mode. It would have split duplication across two entry points, and a user asking for duplication would get only half of it.
+
 ## Things deliberately not included
 
 - **Pre-baked stack variants.** See decision 2.
