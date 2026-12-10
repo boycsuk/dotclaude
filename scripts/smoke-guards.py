@@ -28,7 +28,7 @@ CASES = {
     "guard-dependencies": ("Bash", {"command": "npm install left-pad"}, "ask"),
     "guard-central-config": ("Edit", {"file_path": "~/.claude/settings.json",
                                       "old_string": "a", "new_string": "b"}, "deny"),
-    "design-gate": ("Write", {"file_path": "Smoke.dc.html", "content": "x"}, "deny"),
+    "design-gate": ("Write", {"file_path": "smoke.txt", "content": "x"}, "deny"),
     # Judged, never run: the filesystem root is never under the temp folder
     # (a home can be, in a test install), so it is a write a read-only agent
     # may not make. Needs ~/.claude/agents/researcher.md, which the installer
@@ -36,6 +36,9 @@ CASES = {
     "guard-readonly-agents": ("Bash", {"command": "touch /dotclaude-smoke-probe"}, "deny"),
 }
 EXTRA = {"guard-readonly-agents": {"agent_id": "smoke", "agent_type": "researcher"}}
+TRANSCRIPT = "transcript.jsonl"
+# design-gate acts only in an /implement-ui run: one just started, nothing asked.
+RUN_STARTED = {"type": "user", "message": {"role": "user", "content": "<command-name>/implement-ui</command-name>"}}
 TIMEOUT = 30
 
 
@@ -88,13 +91,16 @@ def main():
     work = tempfile.mkdtemp(prefix="dotclaude-smoke-")
     problems = []
     try:
+        with open(os.path.join(work, TRANSCRIPT), "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(RUN_STARTED) + "\n")
         for guard, (tool, tool_input, want) in CASES.items():
             commands = commands_for(settings, guard)
             if not commands:
                 problems.append(f"{guard}: no PreToolUse entry runs it")
                 continue
             payload = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input,
-                       "cwd": work, "session_id": uuid.uuid4().hex, **EXTRA.get(guard, {})}
+                       "cwd": work, "session_id": uuid.uuid4().hex,
+                       "transcript_path": os.path.join(work, TRANSCRIPT), **EXTRA.get(guard, {})}
             for hook in commands:
                 got, detail = run(hook, payload, mode, shell_exe, work)
                 if got != want:

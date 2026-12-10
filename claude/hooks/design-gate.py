@@ -1,12 +1,15 @@
 # hook-kind: guard
-"""PreToolUse hook on Edit|Write|Agent: design work asks for references first and uses the project's tokens.
+"""PreToolUse hook on Edit|Write|Agent: an /implement-ui run asks for references first and uses the project's tokens.
 
-1. Once /implement-ui starts (a Skill call or the typed command), writing and
-   delegating are denied until an AskUserQuestion headed "References" (or
-   "Referencias") was put to the user and, where the project has a design,
-   docs/design/tokens.json and docs/design/README.md were Read. Each run asks
-   again. A canvas artboard (.dc.html) needs a run, so drawing cannot skip it.
-   A subagent is not gated: it cannot ask, and its caller was.
+Nothing here applies outside a run. A run starts with a Skill call or the typed
+command and ends when the user types another command, or interrupts or writes
+before the question was asked.
+
+1. Writing and delegating are denied until an AskUserQuestion headed
+   "References" (or "Referencias") was put to the user and, where the project
+   has a design, docs/design/tokens.json and docs/design/README.md were Read.
+   Each run asks again. A subagent is not gated: it cannot ask, and its caller
+   was.
 2. With docs/design/tokens.json, a write to a design or style file may not
    introduce a color, type size, radius or font family (on a canvas, also a
    spacing) whose value the tokens do not hold. Only values the write adds
@@ -27,6 +30,7 @@ from transcript import entries_mentioning  # noqa: E402
 
 SKILL = "implement-ui"
 COMMAND = f"<command-name>/{SKILL}</command-name>"
+ANY_COMMAND = "<command-name>"
 HEADERS = ("references", "referencias")
 DESIGN_FILES = ("docs/design/tokens.json", "docs/design/README.md")
 CANVAS = ".dc.html"
@@ -148,8 +152,16 @@ def asks_for_references(tool_input):
         isinstance(q, dict) and str(q.get("header", "")).strip().lower() in HEADERS for q in questions)
 
 
+def typed_by_user(entry, text):
+    """Whether `text` is a message the user wrote, not one the harness injected."""
+    return (entry.get("type") == "user" and not entry.get("isMeta") and not entry.get("isCompactSummary")
+            and not text.lstrip().startswith(("<", "[SYSTEM NOTIFICATION")))
+
+
 def design_run(path):
-    """(started, references asked, design files read) for the last /implement-ui run in a transcript."""
+    """(running, references asked, design files read) for the last /implement-ui run in a transcript."""
+    if not isinstance(path, str):
+        return False, False, set()
     needles = [SKILL.encode(), b"AskUserQuestion", b'"Read"']
     started = asked = False
     read, question = set(), None
@@ -166,9 +178,12 @@ def design_run(path):
             kind, inp = block.get("type"), block.get("input")
             inp = inp if isinstance(inp, dict) else {}
             name = block.get("name") if kind == "tool_use" else None
-            typed = kind == "text" and entry.get("type") == "user" and COMMAND in str(block.get("text"))
-            if typed or (name == "Skill" and str(inp.get("skill", "")).split(":")[-1] == SKILL):
+            text = str(block.get("text")) if kind == "text" and entry.get("type") == "user" else ""
+            if COMMAND in text or (name == "Skill" and str(inp.get("skill", "")).split(":")[-1] == SKILL):
                 started, asked, read, question = True, False, set(), None
+                needles.append(b'"user"')
+            elif ANY_COMMAND in text or (text and not asked and typed_by_user(entry, text)):
+                started = False
             elif name == "AskUserQuestion" and asks_for_references(inp):
                 question = str(block.get("id"))
                 needles.append(question.encode())
@@ -180,15 +195,8 @@ def design_run(path):
     return started, asked, read
 
 
-def gate(payload, target, root):
-    """Why this call must wait, or None."""
-    path = payload.get("transcript_path")
-    started, asked, read = design_run(path) if isinstance(path, str) else (False, False, set())
-    if not started:
-        if target and target.endswith(CANVAS):
-            return ("a Design canvas artboard is drawn through the implement-ui skill, which asks about references "
-                    "and reads the project's design first. Invoke it, then write this file")
-        return None
+def gate(asked, read, root):
+    """Why a call in a run must wait, or None."""
     if not asked:
         return ("ask the user first whether to look for references: one AskUserQuestion question with the header "
                 "exactly \"References\" (\"Referencias\" in Spanish), as implement-ui step 0 says. It is asked on "
@@ -255,8 +263,11 @@ def main():
     root = hookio.project_dir(payload)
     target = tool_input.get("file_path")
     target = os.path.join(payload.get("cwd") or root, target) if isinstance(target, str) and target else None
+    running, asked, read = design_run(payload.get("transcript_path"))
+    if not running:
+        return 0
     if not payload.get("agent_id"):
-        reason = gate(payload, target, root)
+        reason = gate(asked, read, root)
         if reason:
             hookio.deny(f"BLOCKED: {reason}.")
             return 0

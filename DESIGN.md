@@ -835,12 +835,13 @@ The Rust branch ran `cargo clippy -- -D warnings` over the whole workspace after
 
 **Decision.** One PreToolUse guard on Edit, Write and Agent.
 
-- **The question.** After `/implement-ui` starts, every write and delegation is denied until an AskUserQuestion headed `References`/`Referencias` was put to the user. It is asked on every run, design in hand or not: letting the model judge when a run "is design" would put the choice back in the model. The header is the marker because it is the one short field a hook can match whatever the language of the question. Canvas artboards (`.dc.html`) need a run at all.
+- **The question.** After `/implement-ui` starts, every write and delegation is denied until an AskUserQuestion headed `References`/`Referencias` was put to the user. It is asked on every run, design in hand or not: letting the model judge when a run "is design" would put the choice back in the model. The header is the marker because it is the one short field a hook can match whatever the language of the question.
+- **Only in a run.** Nothing applies outside `/implement-ui`. At first a run lasted the rest of the session, a canvas artboard demanded the skill, and the values were checked in every edit: all three stopped work that was no design. A run ends when the user types another command, or interrupts or writes before the question was asked. The price: after a message of the user's own, an unasked run is no longer held.
 - **The reading.** Same gate: an existing `tokens.json` and design `README.md` must be Read in that run.
 - **The values.** Colors, type sizes, radii and font families a write adds must be values `tokens.json` holds; on a canvas, spacing too. Matching by value, not by name, works for any stack. Native code (Rust, Swift…) is judged on colors only, since its lengths cannot be told apart from other numbers.
 - **The evidence is the transcript**, read whole but parsed only on matching lines (41 ms on a 5 MB session): a state file would miss a resumed session.
 
-**Limits.** A subagent is not gated, since it cannot ask. A file written through Bash is not seen. A non-interactive run of the skill stops at the gate, because nobody can answer.
+**Limits.** A run the user leaves with a plain message after the question goes on being a run, so its values are still judged until another command. A subagent is not gated, since it cannot ask. A file written through Bash is not seen. A non-interactive run of the skill stops at the gate, because nobody can answer.
 
 ### 59. Skill text: one place per procedure (2026-12-10)
 

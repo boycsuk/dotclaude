@@ -4,10 +4,11 @@
 Run:  python3 tests/design-gate-cases.py
       python3 tests/design-gate-cases.py --pwsh PATH   # PowerShell command form too
 
-Two guarantees. After /implement-ui starts, nothing is written or delegated
-until the references question was put to the user and the project's existing
-design was read. And in a project with docs/design/tokens.json, a write to a
-design or style file may not introduce a value the tokens do not hold.
+Two guarantees, both during an /implement-ui run and never outside one. Nothing
+is written or delegated until the references question was put to the user and
+the project's existing design was read. And in a project with
+docs/design/tokens.json, a write to a design or style file may not introduce a
+value the tokens do not hold.
 """
 
 import json
@@ -55,6 +56,13 @@ TYPED = entry("user", "<command-message>implement-ui</command-message>\n"
                       "<command-name>/implement-ui</command-name>")
 
 
+def says(text, **extra):
+    return dict(entry("user", text), **extra)
+
+
+OTHER_COMMAND = says("<command-name>/commit</command-name>")
+
+
 def read(root, name):
     return use("Read", "r-" + name, file_path=os.path.join(root, "docs", "design", name))
 
@@ -88,7 +96,21 @@ GATE = [
     ("only the tokens read", True, "Edit", "src/a.py", "x",
      lambda r: [skill()] + asked() + [read(r, "tokens.json")], "deny"),
     ("existing design read", True, "Edit", "src/a.py", "x", lambda r: [skill()] + asked() + both(r), "allow"),
-    ("a canvas artboard without the skill", False, "Write", "c/A.dc.html", "<p>", lambda r: [], "deny"),
+    ("a canvas artboard without the skill", False, "Write", "c/A.dc.html", "<p>", lambda r: [], "allow"),
+    ("the user moved on before the question", False, "Edit", "src/a.py", "x",
+     lambda r: [skill(), says("leave it, fix the backend")], "allow"),
+    ("the user interrupted the run", False, "Agent", "", "x",
+     lambda r: [TYPED, entry("user", [{"type": "text", "text": "[Request interrupted by user]"}])], "allow"),
+    ("the user typed another command", False, "Edit", "src/a.py", "x", lambda r: [skill(), OTHER_COMMAND], "allow"),
+    ("the skill's own text is no user message", False, "Edit", "src/a.tsx", "x",
+     lambda r: [TYPED, says("# Implement UI", isMeta=True)], "deny"),
+    ("a notification is no user message", False, "Edit", "src/a.tsx", "x",
+     lambda r: [skill(), says("<task-notification>done</task-notification>"),
+                says("[SYSTEM NOTIFICATION - NOT USER INPUT]")], "deny"),
+    ("a compaction summary is no user message", False, "Edit", "src/a.tsx", "x",
+     lambda r: [skill(), says("This session is being continued", isCompactSummary=True)], "deny"),
+    ("a new run after the user moved on asks again", False, "Edit", "src/a.tsx", "x",
+     lambda r: [skill(), says("leave it"), skill("s2")], "deny"),
     ("a canvas artboard after the question", False, "Write", "c/A.dc.html", "<p>",
      lambda r: [skill()] + asked(), "allow"),
 ]
@@ -181,18 +203,24 @@ def main():
         outcomes += [
             ("a subagent is not gated (its caller asked)",
              run(pwsh, root, "src/a.py", "Edit", "x", lambda r: [skill()], agent_id="a1"), "allow"),
-            ("a subagent still uses the tokens", run(pwsh, root, css, "Write", bad, none, agent_id="a1"), "deny"),
-            ("the tokens hold outside the skill too", run(pwsh, root, css, "Write", bad, none), "deny"),
+            ("a subagent of a run uses the tokens", run(pwsh, root, css, "Write", bad, ready, agent_id="a1"), "deny"),
+            ("a subagent outside a run", run(pwsh, root, css, "Write", bad, none, agent_id="a1"), "allow"),
+            ("no run: any value", run(pwsh, root, css, "Write", bad, none), "allow"),
+            ("no transcript: any value", run(pwsh, root, css, "Write", bad, None), "allow"),
+            ("a follow-up message stays in the run",
+             run(pwsh, root, css, "Write", bad, lambda r: ready(r) + [says("now the header")]), "deny"),
+            ("another command ends the run",
+             run(pwsh, root, css, "Write", bad, lambda r: ready(r) + [OTHER_COMMAND]), "allow"),
             ("an edit that keeps an old value",
-             run(pwsh, root, css, "Edit", "a{color:#123456;top:0}", none, old=bad), "allow"),
+             run(pwsh, root, css, "Edit", "a{color:#123456;top:0}", ready, old=bad), "allow"),
             ("a rewrite that keeps an old value",
-             run(pwsh, root, "src/b.css", "Write", "b{color:#123456}", none), "allow"),
+             run(pwsh, root, "src/b.css", "Write", "b{color:#123456}", ready), "allow"),
             ("a style file of another project",
-             run(pwsh, root, os.path.join(beside, "x.css"), "Write", bad, none), "allow"),
+             run(pwsh, root, os.path.join(beside, "x.css"), "Write", bad, ready), "allow"),
             ("a canvas artboard in the scratchpad",
              run(pwsh, root, os.path.join(beside, "A.dc.html"), "Write", "<p style='color:#123456'>", ready), "deny"),
-            ("unreadable tokens ask", run(pwsh, fresh(tokens="{broken"), css, "Write", bad, none), "ask"),
-            ("no tokens: any value", run(pwsh, fresh(design=False), css, "Write", bad, none), "allow"),
+            ("unreadable tokens ask", run(pwsh, fresh(tokens="{broken"), css, "Write", bad, ready), "ask"),
+            ("no tokens: any value", run(pwsh, fresh(design=False), css, "Write", bad, ready), "allow"),
         ]
         total += len(outcomes)
         for label, got, want in outcomes:
