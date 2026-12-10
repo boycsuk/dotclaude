@@ -19,8 +19,7 @@ already answered is not asked again.
 
 Improvement needs a focus. Take the target from the arguments or the request
 (a component, a screen, a module, a feature); if neither names one, ask for
-one. A whole-project
-request is split: list the project's top-level features (from
+one. A whole-project request is split: list the project's top-level features (from
 `docs/user-stories.md`, `docs/design/README.md` Sections, the router or entry points)
 and ask which to start with, through AskUserQuestion.
 

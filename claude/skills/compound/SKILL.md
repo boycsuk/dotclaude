@@ -30,13 +30,6 @@ If it is local, **stop** — it does not deserve codification.
 | Non-negotiable guarantee (must always pass) | A hook in `.claude/hooks/` + its entry in `.claude/settings.json`. Promoted to dotclaude it becomes one `claude/hooks/<name>.py` with a `# hook-kind:` line and a case matrix (dotclaude's CLAUDE.md, "Writing a new hook") |
 | Knowledge that needs isolation to avoid contaminating context | `.claude/agents/<name>.md` |
 
-Mental rule:
-- **Information** → CLAUDE.md or rules/ (scope to file types with `paths:` when it only applies to some)
-- **Procedure** → Skill
-- **Tone / format** → Output style
-- **Guarantee** → Hook
-- **Isolation** → Subagent
-
 **If the learning lands in a rules file (or a coding convention in CLAUDE.md):** also reflect it in `docs/conventions.md` — the repo-versioned canonical copy that every contributor and non-Claude tool reads. The rules file is the copy Claude Code loads; when the two diverge, reconcile by hand (neither takes precedence). Skipping the sync re-opens the exact gap `conventions.md` exists to close.
 
 ## 3. Propose the change

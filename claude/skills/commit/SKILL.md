@@ -23,7 +23,7 @@ Workflow to commit the current changes.
 >
 > Note: the `Bash(git commit:*)` grant above covers the invocation turn only;
 > it has expired by the time the user confirms, so the actual commit runs
-> under the session's normal Bash permission (central settings, DESIGN.md §9).
+> under the session's normal Bash permission.
 
 ## 1. Current state
 
@@ -83,7 +83,6 @@ Format: Keep a Changelog 1.1.0 — one line per change, present tense, descripti
 - A commit that changes code has a body (blank line, then a few lines of at most 72 characters) saying **why**; a formatting change or a typo may go without — `workflow.md` requires the message to cover what AND why.
 - One logical change: if the staged diff mixes a refactor with a feature, propose splitting it into two commits.
 - No file-by-file list of changes, and none of these words: leverage, utilize, seamless, robust, comprehensive, crucial, pivotal, delve, enhance, streamline, empower, elevate, foster, bolster, showcase, meticulous, effortless, groundbreaking, cutting-edge, state-of-the-art, game-changing, revolutionize, supercharge, tapestry, testament, ever-evolving, blazingly, "it is important/worth noting", "this commit", "this PR" (or their inflections). Say the fact instead.
-- No automatic co-author or sign-off lines unless the user requests them.
 
 ## 6. Confirm and commit
 
@@ -124,4 +123,4 @@ From main (**Commit and push**): `git push` after the commit; if it is rejected 
 
 - Never use `--amend` without explicit user request.
 - Never use `--no-verify`. If a pre-commit hook fails, fix the underlying cause.
-- Never add `Co-Authored-By` or similar trailers automatically.
+- Never add `Co-Authored-By`, a sign-off or any other trailer unless the user asks for it.

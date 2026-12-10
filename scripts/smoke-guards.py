@@ -28,6 +28,7 @@ CASES = {
     "guard-dependencies": ("Bash", {"command": "npm install left-pad"}, "ask"),
     "guard-central-config": ("Edit", {"file_path": "~/.claude/settings.json",
                                       "old_string": "a", "new_string": "b"}, "deny"),
+    "design-gate": ("Write", {"file_path": "Smoke.dc.html", "content": "x"}, "deny"),
     # Judged, never run: the filesystem root is never under the temp folder
     # (a home can be, in a test install), so it is a write a read-only agent
     # may not make. Needs ~/.claude/agents/researcher.md, which the installer

@@ -149,7 +149,7 @@ The skeleton wires up the subcommand dispatch and reads `APP_MODE` from `.env` (
 
 ## 2d. Pin versions for every service
 
-Concrete versions matter for two reasons: (1) Claude's training data covers multiple major versions of every common tool, so without pins it will hallucinate APIs that don't exist in the user's version; (2) the `verify-on-edit` hook and CI/CD assume a specific runtime — a `python3` on the host that resolves to 3.10 will fail tests written for 3.13 walrus features.
+Concrete versions matter for two reasons: (1) Claude's training data covers multiple major versions of every common tool, so without pins it will hallucinate APIs that don't exist in the user's version; (2) the `verify-on-edit` hook and CI/CD assume a specific runtime — a `python3` on the host that resolves to 3.10 fails on code written for 3.13.
 
 **Detect first, ask only what you can't infer.** For each category below, try to read the version from project files; if nothing is found, ask via AskUserQuestion. Group related questions in a single AskUserQuestion call (up to 4 questions per call).
 

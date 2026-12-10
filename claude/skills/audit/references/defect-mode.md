@@ -12,11 +12,11 @@ The categories come first and on their own, because auditing everything at once 
 
 ### Round 1 — which categories? (`AskUserQuestion`, `multiSelect: true`)
 
-- **Security** — vulnerabilities, hardcoded secrets, injection, missing authorization, unsafe deserialization. (Replaces the old `/security-review`.)
+- **Security** — vulnerabilities, hardcoded secrets, injection, missing authorization, unsafe deserialization.
 - **Dead code** — unreferenced exports, orphaned files, unused dependencies, unreachable branches, endpoints nobody calls.
 - **Duplication & simplification** — copy-pasted logic, near-duplicate functions, N+1 queries, deep nesting, swallowed errors, and **one concept decided in several places** (several definitions of the same state, several readers of the same settings, several paths that do the same job), with the architecture that gives each concept a single owner. (New capabilities are the improve mode, not this category.)
 - **Comments & documentation** — comments that restate the code or narrate a past change, stale comments the code has outgrown, public APIs with no doc comment. Checks the project against `rules/code-quality.md`.
-- **Tests** — risky logic with no test, suites that only cover the happy path, and tests that exercise a different entry point than production does (see §4 — that divergence is often the most valuable finding in the whole run).
+- **Tests** — risky logic with no test, suites that only cover the happy path, and tests that exercise a different entry point than production does.
 - **Styles & components** *(web/UI projects only — omit this option entirely otherwise)* — repeated declaration blocks, hardcoded colours/spacing that should be tokens, dead selectors, and markup repeated 3+ times that wants to be a component.
 
 If the user picks everything, say what that costs before proceeding (round 2 will quantify it) and offer to split it into two runs — the results are easier to act on that way.
@@ -40,7 +40,7 @@ Before asking, **size the job**: count the files in scope (`git ls-files <scope>
 ### Scope determines what you read
 
 - **Uncommitted changes:** `git status --porcelain`, `git diff --cached`, `git diff`. (Not `git diff HEAD` — it exits 128 in a repo with no commits and aborts the run.) Untracked files appear by NAME only and their content is in no diff: `Read` every untracked source file before judging it. A brand-new file with a hardcoded key is the single most valuable thing this scope catches, and reporting "nothing found" without having opened it is a silent false negative.
-- **This branch:** run these as ordinary Bash steps, never as an injected `!` block in this skill (a non-zero exit there aborts the whole run). `git branch --show-current` gives the branch; `git branch --list main master` finds the trunk (`main` if it exists, else `master`), the same steps `/changes` and `/update-docs` use. If HEAD *is* main/master, or neither exists, or `git merge-base` finds no common commit, say so in one line and fall back to Uncommitted changes. Otherwise `git merge-base main HEAD` (or `master`) gives `<base>`; read `git log --oneline <base>..HEAD` for the commit list and `git diff <base>...HEAD` for the committed change, then everything the Uncommitted changes scope reads, untracked files included: work still in the tree is part of what this branch will merge.
+- **This branch:** Read `~/.claude/skills/changes/references/branch-scope.md` and follow it, then read everything the Uncommitted changes scope reads: work still in the tree is part of what this branch will merge.
 - **Code at rest:** the deterministic detectors below plus the per-category investigation.
 
 ## 2. Run the deterministic detectors first — at every depth
@@ -72,10 +72,9 @@ Scale the work to the chosen depth: at **Light** you do these passes yourself, s
 A wide fan-out can hit a rate or usage limit partway through, and the agents that already finished are the expensive part — losing them means paying twice.
 
 - **Persist findings as they arrive.** Append each agent's result to a scratch file (`<scratch>/audit-findings.json`) the moment it returns, rather than holding everything in context until the end. If the run dies, the completed work is on disk.
-- **Make the units resumable and self-contained.** Give each agent a unit (a module, a dimension) that stands alone, so a re-run only needs to cover the units that failed — not the whole sweep.
+- **Make the units resumable and self-contained.** Give each agent a unit (a module, a dimension) that stands alone, so a re-run covers only the units that failed.
 - **On a limit, report what you have.** Say plainly which units completed and which did not, hand over the partial findings, and offer to finish the rest later. A partial audit stated as partial is useful; a partial audit presented as complete is a false clean bill of health.
-- **Group the work; do not spawn one agent per file.** One agent per module or per dimension keeps the count in the single digits. Per-file fan-out multiplies cost without improving findings, because most findings are cross-file anyway.
-- **Never re-run a completed unit.** If you must resume, resume — do not restart.
+- **One agent per module or dimension, never per file.** That keeps the count in the single digits, and most findings are cross-file anyway.
 
 **Security.** Read `~/.claude/rules/security.md` first — it is the standard being audited against; if the project adds its own `.claude/rules/security.md` or a `docs/conventions.md` Security section, apply those too. Then work this checklist:
 
@@ -92,7 +91,7 @@ A wide fan-out can hit a rate or usage limit partway through, and the agents tha
 - [ ] Security validations done only on the frontend.
 - [ ] Custom cryptography (a red flag in almost every case).
 
-**New dependencies** are part of this category: if the scope adds or bumps any, run the ecosystem audit (`npm audit --audit-level=moderate`, `pip-audit`, `cargo audit`, `govulncheck ./...`) and report what it finds even when non-critical — a moderate advisory in a new direct dependency is a decision the user should make knowingly.
+**New dependencies** are part of this category: if the scope adds or bumps any, run the ecosystem's scanner (§2) and report what it finds even when non-critical — a moderate advisory in a new direct dependency is a decision the user should make knowingly.
 
 **Dead code.** Unreferenced exports, unreachable branches, feature flags that are never false, commented-out blocks, orphaned files, dependencies nothing imports, endpoints no client calls, DB columns nothing reads. For each: state how you confirmed nothing references it, and say if the check was static-only.
 
@@ -107,13 +106,12 @@ A wide fan-out can hit a rate or usage limit partway through, and the agents tha
 **Tests.** Not "coverage is low" — coverage percentages are a weak signal. Look for:
 - Risky logic with no test at all: auth checks, money/rounding, retries, concurrency, parsers, anything with a `TODO` near it.
 - Suites that only walk the happy path: no test asserts the failure, the empty input, the timeout, the permission denial.
-- **Tests that exercise a different entry point than production does** — see §4. A suite calling the inner function directly passes green while the wrapper, gate or config in front of it drops the input on the floor.
+- **Tests that exercise a different entry point than production does.** A suite calling the inner function directly passes green while the wrapper, gate or config in front of it drops the input on the floor. A green suite is then no evidence that the mechanism works, and the divergence is often the most valuable finding in the whole run.
 - Tests asserting implementation instead of behaviour (they break on every refactor and catch nothing).
 
 **Machinery that never runs.** The highest-value findings are rarely broken code — they are code that *looks* fine and does nothing, because nothing exercises it. It attracts no bug reports precisely because it fails silently. Look for:
 - A guard, hook, listener or validator whose output goes somewhere nobody reads (a log nobody tails, a channel the consumer ignores, a return value discarded by the caller).
 - A gate in front of a parser: a prefix/regex pre-filter that is narrower than the thing it guards, so the careful logic behind it never sees the interesting input.
-- A test whose fixtures bypass the production path — passing green while the real path is broken.
 - A marker, flag or path a producer never emits: a check for `## foo` when the writer emits `### Foo` is a permanent false negative.
 - A comparison whose semantics do not match the substrate: case-sensitive matching on a case-insensitive filesystem, byte sort on order-sensitive data.
 - Documentation, config or scripts referencing paths that a refactor moved. These survive indefinitely because the strings stay plausible.
@@ -131,8 +129,6 @@ Group by dimension, and inside each, order by severity. Every finding needs:
 - **What** it is and **why** it matters, in one or two lines.
 - The **fix** in a sentence — or a diff sketch when it is not obvious.
 - **Confidence**: certain (verified) vs likely (static evidence only, e.g. a dead-code hit that could still be reached by reflection).
-
-**A green test suite is not evidence a mechanism works.** Check that the tests exercise the same entry point production uses — a suite that calls the inner function directly passes happily while the wrapper, gate or config in front of it drops the input on the floor. When a test and the real path diverge, that divergence is itself the finding, and it is worth more than most of the report.
 
 Close with:
 - What was **not** covered: dimensions skipped, tools missing, directories out of scope.

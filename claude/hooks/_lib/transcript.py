@@ -6,7 +6,8 @@ typed prompt is a `user` entry whose content is a string, each tool call an
 `<transcript without .jsonl>/subagents/agent-<id>.jsonl` (shapes checked on a
 live session, 2026-10-04). Every reader here tolerates missing keys, unknown
 entry types and unparseable lines, and returns nothing rather than failing.
-Only the file's tail is read, so a multi-hour session stays cheap.
+`tail_entries` reads only the end of the file, so a multi-hour session stays
+cheap; `entries_mentioning` reads all of it but parses only matching lines.
 """
 
 import json
@@ -77,3 +78,25 @@ def subagent_transcript(transcript_path, agent_id):
     if not folder or not isinstance(agent_id, str) or not agent_id or os.sep in agent_id or "/" in agent_id:
         return None
     return os.path.join(folder, f"agent-{agent_id}.jsonl")
+
+
+def entries_mentioning(path, needles):
+    """Yield the JSON objects of every line in a JSONL file holding one of `needles` (bytes).
+
+    For a question about the whole session, where the tail is not enough. Only
+    the matching lines are parsed. The caller may append to `needles` while
+    iterating; later lines are matched against the longer list.
+    """
+    try:
+        with open(path, "rb") as fh:
+            for line in fh:
+                if not any(needle in line for needle in needles):
+                    continue
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(entry, dict):
+                    yield entry
+    except (OSError, TypeError, ValueError):
+        return
