@@ -32,16 +32,10 @@ git diff -- ':(exclude)package-lock.json' ':(exclude)pnpm-lock.yaml' ':(exclude)
 
 ## Scope
 
-The default scope is the working tree above. When the request asks for the branch ("this branch", "before merging", "since main"), cover **this branch**: the commits since the branch left main, combined with whatever is still uncommitted above. At merge time all the work is already committed, so the working tree alone shows nothing.
-
-Run these as ordinary Bash steps, one at a time — never as an injected block: any of them can fail (no `main`, HEAD on main itself, no commits yet), and a failing injected command aborts the whole skill.
-
-1. `git branch --show-current` and `git branch --list main master`. The default branch is `main` if it exists, else `master`. If neither exists, or the current branch IS the default branch, say so in one line and summarize the working tree only.
-2. `git merge-base <default> HEAD` gives `<base>`. If it fails, say so and fall back to the working tree.
-3. `git log --oneline <base>..HEAD` and `git diff --stat <base>...HEAD`.
-4. `git diff <base>...HEAD -- ':(exclude)package-lock.json' ':(exclude)pnpm-lock.yaml' ':(exclude)yarn.lock' ':(exclude)bun.lockb' ':(exclude)*.lock' ':(exclude)go.sum'`
-
-Say which scope you covered: the working tree, or this branch from `<base>` plus the working tree.
+The default scope is the working tree above. When the request asks for the
+branch ("this branch", "before merging", "since main"), Read
+`references/branch-scope.md` and follow it. Say which scope you covered: the
+working tree, or this branch from `<base>` plus the working tree.
 
 ## Your task
 

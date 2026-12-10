@@ -8,7 +8,7 @@ allowed-tools: Bash(npm *) Bash(pnpm *) Bash(npx --no-install *) Bash(uv *) Bash
 
 # Audit
 
-One entry point for reviewing code, whether it was written five minutes ago or five months ago: for what is wrong with it, or for what would make it better. It replaces the old `/security-review`: security is now one selectable category here, and "uncommitted changes" one selectable scope, so a pre-commit security pass is `/audit` → Defects → Security → Light → Uncommitted changes (or `/audit defects security light uncommitted`).
+One entry point for reviewing code, whether it was written five minutes ago or five months ago: for what is wrong with it, or for what would make it better. A pre-commit security pass, for example, is `/audit defects security light uncommitted`.
 
 `/code-review` remains separate and complementary: it is a fast, bug-focused pass over the current diff. Reach for `/audit` when you want to choose *what kind* of problem to look for, or to look at code that is not in the diff at all.
 
@@ -57,7 +57,7 @@ Rules, in order:
 - **Depth is never inferred.** Only `light`, `medium` or `deep` set it.
   "Quick look", "thorough" or "before the release" do not: the same words
   mean different budgets on different weeks, and choosing that budget is
-  the user's call (DESIGN.md §28). Ask it.
+  the user's call. Ask it.
 - **Medium and Deep still show their cost.** When the depth came from the
   arguments, size the job as the reference says and state the scope size
   and the agent count in one line before dispatching anything.
@@ -71,8 +71,3 @@ Read this before choosing a depth — it is the single most useful thing learned
 - **Auditing fans out. Fixing does not.** Parallel subagents are what make a broad audit possible, and they are also the entire cost: a wide fan-out can burn well over a million tokens in one go. Applying the findings afterwards, in the main thread, one file at a time, is comparatively free.
 - **So: audit once, wide. Then apply in series.** Never re-run the fan-out to "check your work" after fixing — verify with the deterministic tools and the project's own tests instead.
 - **Budget in units of agents, not of ambition.** Roughly one agent per unit of work; a hundred-agent audit is a hundred agents' worth of tokens whether or not the findings are worth it.
-
-## Route
-
-- **Defects** → read `references/defect-mode.md` and follow it (§1-§5).
-- **Improvements** → read `references/improve-mode.md` and follow it (§1-§6).

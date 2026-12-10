@@ -13,7 +13,7 @@ Only the `Edit`s that apply those decisions wait for `deploy OK`.
 
 ## 1b. Update mode (re-run path)
 
-If step 1 selected update mode, the project has been initialized before. The user is either refreshing the template (picking up new hooks/agents/rules added upstream) or reconfiguring after a change (e.g. added a database, decided to deploy to a server). Either way, do NOT run the full first-time interview again — that would re-ask every question and risk overwriting personalized files.
+If step 1 selected update mode, the project has been initialized before. The user is either refreshing the per-project files or reconfiguring after a change (e.g. added a database, decided to deploy to a server). Either way, do NOT run the full first-time interview again — that would re-ask every question and risk overwriting personalized files.
 
 **What to read first** (regular `Bash` tool + `Read`):
 
@@ -108,8 +108,6 @@ What `--update` does (implemented in `init.sh`):
   manifest are removed only with `--remove-obsolete-mcp` (the user's choice in
   §1e, combinable with `--update` and every other flag in the same run;
   `--recursive` always passes it); directories are never removed.
-- No hooks/agents/skills/rules drift here — those live in `~/.claude/` and are
-  updated via `git pull && ./install.sh` in the dotclaude repo.
 
 Do not print the command yet: go through "One decision round, one command"
 below, which prints it. After `deploy OK`, apply what was chosen (that
@@ -176,7 +174,7 @@ every choice — no second `init.sh` run because §1e came up after the deploy.
 
 ## 1c. Drift report (before the deploy, Path A or Path B)
 
-The deploy prints its `DRIFT:` lines in the user's terminal, which this session never sees, so read `SETTINGS_EXAMPLE_DRIFT` from the decision round's `detect-drift.py` output instead (`YES` = edited and different from the template, `NO`, `ABSENT`, `UNKNOWN`). Reading it before the deploy is exact: the deploy never overwrites an existing copy, so `YES` stays `YES`, and `ABSENT` only means the deploy is about to seed it — clean. With the centralized model the per-project surface is tiny, so the only thing that can drift is `settings.local.json.example` (the user edited it and the template changed it). The hooks/agents/skills/rules no longer live in the project, so they never drift here — they are updated centrally via `git pull && ./install.sh` in the dotclaude repo.
+The deploy prints its `DRIFT:` lines in the user's terminal, which this session never sees, so read `SETTINGS_EXAMPLE_DRIFT` from the decision round's `detect-drift.py` output instead (`YES` = edited and different from the template, `NO`, `ABSENT`, `UNKNOWN`). Reading it before the deploy is exact: the deploy never overwrites an existing copy, so `YES` stays `YES`, and `ABSENT` only means the deploy is about to seed it — clean. Nothing else in the project can drift: the rest is either the user's own or central.
 
 If it is not `YES`, tell the user: *"All clean — no divergences in the per-project files."* There is nothing to ask.
 
@@ -186,7 +184,7 @@ If `settings.local.json.example` drifted, show the user the diff command so they
 diff ~/.claude/templates/project/.claude/settings.local.json.example ./.claude/settings.local.json.example
 ```
 
-Do NOT run the diff yourself — just show the command. The decision of how to reconcile is the user's. (To pick up improvements to the central hooks/agents/skills/rules, remind the user to run `git pull && ./install.sh` in their dotclaude clone — that updates every project at once, no per-project drift involved.)
+Do NOT run the diff yourself — just show the command. The decision of how to reconcile is the user's.
 
 ## 1d. CLAUDE.md bullet reconciliation
 

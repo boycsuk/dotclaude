@@ -95,12 +95,14 @@ Based on steps 1-4, choose the right flags. **Show the user this block verbatim*
 
 ### Core flags
 
+The MCP flags merge their server into `.mcp.json` and combine in any order.
+
 | Flag | When to include |
 |---|---|
-| `--xcode` | User selected the Xcode MCP in §3. **macOS + Apple-platform projects only** (`*.xcodeproj` / `*.xcworkspace` / `Package.swift`) — never offer it otherwise. Merges Apple's `xcode` server (`xcrun mcpbridge`, Xcode 26.3+) into `.mcp.json`; combines with the other MCP flags in any order. See `references/mcp-and-db.md`. |
-| `--ui` | User selected the Playwright MCP in §3 — recommend it whenever the project has a web UI. Merges the `playwright` browser server (`npx @playwright/mcp`) into `.mcp.json`: the model can navigate, resize and screenshot the running app, which is what the central `/implement-ui` skill uses to verify UI work against a design reference. Combines with the other MCP flags in any order. See `references/mcp-and-db.md`. |
-| `--codebase-memory` | User selected codebase-memory-mcp in §3. Merges the `codebase-memory-mcp` server (persistent code graph: callers, impact of a change, dead code, architecture) into `.mcp.json` AND its read-only tool names into the project `settings.json` `permissions.allow` (do not add them by hand). Exit 8 if the binary is missing. See `references/mcp-and-db.md`. |
-| `--lsp=<plugin>` | **Always** for a code project whose language has an official LSP plugin — map the language from §2 through `~/.claude/templates/project/lsp-plugins.json` (e.g. Python → `--lsp=pyright-lsp`, TypeScript/JavaScript → `--lsp=typescript-lsp`); repeat the flag for each main language. It runs `claude plugin install <plugin>@claude-plugins-official --scope project`, which records the plugin in `.claude/settings.json`. The language-server binary must be on PATH (the catalog has the install hint; the script warns if it is missing). No official plugin for the language (e.g. Bash, PowerShell) → tell the user and pass nothing; do NOT offer community plugins. See `references/mcp-and-db.md` §3b. |
+| `--xcode` | User selected the Xcode MCP in §3. **macOS + Apple-platform projects only** (`*.xcodeproj` / `*.xcworkspace` / `Package.swift`) — never offer it otherwise. See `references/mcp-and-db.md`. |
+| `--ui` | User selected the Playwright MCP in §3 — recommend it whenever the project has a web UI. `/implement-ui` uses it to verify UI work. See `references/mcp-and-db.md`. |
+| `--codebase-memory` | User selected codebase-memory-mcp in §3. It also merges the server's read-only permissions: do not add them by hand. See `references/mcp-and-db.md`. |
+| `--lsp=<plugin>` | **Always** for a code project whose language has an official LSP plugin — map the language from §2 through `~/.claude/templates/project/lsp-plugins.json` (e.g. Python → `--lsp=pyright-lsp`, TypeScript/JavaScript → `--lsp=typescript-lsp`); repeat the flag for each main language. No official plugin for the language (e.g. Bash, PowerShell) → tell the user and pass nothing; do NOT offer community plugins. See `references/mcp-and-db.md` §3b. |
 | `--update` | Re-run path (see `references/update-mode.md`). Informational: every deploy already skips files that exist, so it changes nothing by itself — but it tells the reader this is a re-deploy. Never on a first-time deploy. |
 | `--remove-obsolete-mcp` | Re-run path only, when the user chose in `references/update-mode.md` §1e to remove the obsolete MCP servers. Removes **every** server listed in `obsolete.json` from `.mcp.json`, plus their `mcp__<name>` rules and `enabledMcpjsonServers`/`disabledMcpjsonServers` entries. Combines with `--update` and every other flag in the same run. |
 
@@ -178,7 +180,7 @@ The scaffold writes infrastructure (Dockerfile, compose, proxy, deploy skeleton,
 |---|---|
 | Next.js | `npx create-next-app@latest clients/web` |
 | Vite + React/Vue/Svelte | `npm create vite@latest clients/web` |
-| Express (backend) | `npm init -y && cd backend && npm install express` |
+| Express (backend) | `cd backend && npm init -y && npm install express` |
 | Fastify (backend) | `npm create fastify@latest backend` |
 | FastAPI (backend) | `cd backend && uv init && uv add fastapi uvicorn` |
 | Django | `cd backend && uv init && uv add django && uv run django-admin startproject app .` |
@@ -202,31 +204,28 @@ Replace, using detected or interviewed values:
 
 For any command that does not apply, write `<not configured>` with an HTML comment `<!-- TODO: configure ... -->`.
 
-### docs/conventions.md
-
-One placeholder to fill, since this file is copied verbatim by the deployer (also on a re-run, if the file still contains it — `--update` seeds `conventions.md` into projects that predate it):
-- `{{WORKING_LANGUAGE}}` → the language the user actually works in (ask if it is not obvious from the conversation; the conventions themselves are language-neutral, only this line is per-user).
-
 **Leave the remaining `<!-- ... -->` blocks intact** — they are guides for the user to fill in WHY and Don't manually.
 
 **`## WHAT — Structure` section:**
 - If the project is **Fullstack** (or the user opted into the convention), replace the example comment block with the `backend/` / `clients/{web,ios,android,…}/` / `deploy.sh` / `scripts/` / `.env` layout documented in `references/stack-interview.md` ("Fullstack layout convention").
 - For other project types, fill in the actual repo layout (or leave the example comment for the user to complete).
 
-**`## WHAT — Deployment` section (new):**
+**`## WHAT — Deployment` section:**
 If the user answered the deployment interview, insert a new `## WHAT — Deployment` section right after `## WHAT — Structure` summarizing hosting model, reverse proxy, TLS, and secrets. See `references/stack-interview.md` §2c for the format. If the project is not deployed (CLI tool, library), skip this section entirely.
 
-**`## WHAT — Versions` section (new):**
+**`## WHAT — Versions` section:**
 Insert right after `## WHAT — Stack`. Populate from the detection + interview in `references/stack-interview.md` §2d: runtime, package manager, DB engine, backend framework, client frameworks, Docker base images. Omit bullets for categories that don't apply.
+
+### docs/conventions.md
+
+One placeholder to fill, since this file is copied verbatim by the deployer (also on a re-run, if the file still contains it — `--update` seeds `conventions.md` into projects that predate it):
+- `{{WORKING_LANGUAGE}}` → the language the user actually works in (ask if it is not obvious from the conversation; the conventions themselves are language-neutral, only this line is per-user).
 
 ### .claude/settings.json
 
-The project's `.claude/settings.json` is a **minimal stub** — the base
-permissions, hooks, attribution, and bypass lockdown are CENTRAL (installed in
-`~/.claude/settings.json` from the dotclaude repo) and apply to every project
-automatically. Permissions and hooks **merge** across scopes, so the project
-stub only **adds** what is specific to this project; it never re-declares the
-base config and there is no `{{SCRIPT_EXT}}` placeholder anymore.
+The project's `.claude/settings.json` is a **minimal stub**. Base permissions,
+hooks and attribution are central (`~/.claude/settings.json`) and merge with
+it, so the stub only **adds** what is specific to this project.
 
 Only edit the project stub if this project needs something project-specific:
 
@@ -240,20 +239,15 @@ Only edit the project stub if this project needs something project-specific:
   `Bash(sqlite3:*)` to `permissions.allow` (on Windows add `PowerShell(psql *)` /
   `PowerShell(sqlite3 *)` too: both shell tools are available there).
 
-If the project needs nothing project-specific, leave the stub's empty
-`allow`/`ask`/`deny` arrays as they are. Do NOT copy the central hooks or the
-base permission rules into it by hand — they already apply from `~/.claude/`.
-
-> The OS split (`.sh` vs `.ps1` hooks, the PowerShell mirror of the permission
-> rules) is handled once by `install.sh`/`install.ps1` when they write
-> `~/.claude/settings.json`, not per project. This skill no longer touches it.
+Otherwise leave the stub's empty `allow`/`ask`/`deny` arrays as they are, and
+never copy central hooks or base permissions into it.
 
 ## 7. .gitignore sanity check
 
 Read `.gitignore` and confirm it excludes `.claude/settings.local.json`. The merged file from the deploy should already have it — if not, append the line.
 
 Remind the user:
-- `.claude/settings.json` (the per-project stub) and `settings.local.json.example` ARE committed; `.claude/settings.local.json` is gitignored (personal overrides). The hooks/agents/skills/rules/output-styles are central in `~/.claude/`, not in the project.
+- `.claude/settings.json` (the per-project stub) and `settings.local.json.example` ARE committed; `.claude/settings.local.json` is gitignored (personal overrides).
 - `CLAUDE.md` and `CHANGELOG.md` are committed.
 - `docs/` IS committed — it is the portable contract of the project (see `docs/README.md`). The template seeds `docs/backend.md` (API), `docs/user-stories.md` (what the user can do), and `docs/conventions.md` (how to write the code — a portable mirror of the central rules for editors without Claude Code); the user fills them and runs `/update-docs` whenever a contract or rule changes. Each doc is self-maintained. The visual contract is not seeded: `/implement-ui` creates `docs/design/` the first time a UI is designed or existing design docs are migrated.
 
@@ -282,8 +276,8 @@ The `guard-central-config` hook asks before that write, since it switches a guar
 
 Use the regular `Bash` tool (a non-zero exit there is informative, not fatal):
 
-- `python3 -m json.tool .claude/settings.json >/dev/null` — confirms JSON parses (mirrors `install.sh`; the repo avoids `jq` — see DESIGN.md §5).
-- `ls .claude/` — should show only the per-project files: `settings.json` and `settings.local.json.example`. The hooks/agents/skills/rules/output-styles are CENTRAL (`ls ~/.claude/` to see them) and are NOT copied into the project.
+- `python3 -m json.tool .claude/settings.json >/dev/null` — confirms JSON parses.
+- `ls .claude/` — should show only the per-project files: `settings.json` and `settings.local.json.example`. Anything else there was not deployed by dotclaude.
 - `ls CLAUDE.md CHANGELOG.md` — both must exist.
 - `ls docs/` — `README.md`, `backend.md`, `user-stories.md`, `conventions.md` must exist (seeds for the portable contract surface).
 - Run `python3 ~/.claude/skills/init-project/scripts/detect-drift.py` once and read its lines. (Inline `python3 -c` is blocked by the central `guard-destructive` hook — the checks live in that script.)

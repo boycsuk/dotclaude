@@ -34,26 +34,9 @@ git diff -- ':(exclude)package-lock.json' ':(exclude)pnpm-lock.yaml' ':(exclude)
 ### This branch (when asked)
 
 The default scope is the working tree above. When the request asks for the
-branch ("this branch", "before merging", "since main"), also cover **this
-branch**: the commits since the branch left main, combined with whatever is
-still uncommitted above. At merge time all the work is already committed, so
-the working tree alone shows nothing. From here on, "the diff" means both.
-
-Run these as ordinary Bash steps, one at a time — never as an injected block:
-any of them can fail (no `main`, HEAD on main itself, no commits yet), and a
-failing injected command aborts the whole skill.
-
-1. `git branch --show-current` and `git branch --list main master`. The
-   default branch is `main` if it exists, else `master`. If neither exists,
-   or the current branch IS the default branch, say so in one line and work
-   from the working tree only.
-2. `git merge-base <default> HEAD` gives `<base>`. If it fails, say so and
-   fall back to the working tree.
-3. `git log --oneline <base>..HEAD`, then
-   `git diff <base>...HEAD -- ':(exclude)package-lock.json' ':(exclude)pnpm-lock.yaml' ':(exclude)yarn.lock' ':(exclude)bun.lockb' ':(exclude)*.lock' ':(exclude)go.sum'`.
-
-Files the branch added are in that diff in full; only still-untracked files
-need the `Read` below.
+branch ("this branch", "before merging", "since main"), Read
+`~/.claude/skills/changes/references/branch-scope.md` and follow it. From here
+on, "the diff" means the branch's commits and the working tree together.
 
 ### Files added or removed
 
@@ -90,8 +73,8 @@ will edit, plus any file the coverage audit below points you at.
 ## How to decide what to do
 
 1. **Classify the diff.** Walk through the diff and decide if it changes a
-   contract another part of the system relies on. The three docs answer
-   different questions; route each change to the right one:
+   contract another part of the system relies on. Each doc answers
+   a different question; route each change to its place:
    - **`backend.md` (the API contract)** — added/removed/renamed endpoint;
      changed request body shape; changed response shape; changed auth
      requirement; changed error code semantics; new shared error model.
@@ -112,7 +95,7 @@ will edit, plus any file the coverage audit below points you at.
    - **`conventions.md` (the coding-convention mirror)** — the diff changed a
      rule file (added/removed/reworded a convention) — either the developer's
      personal `~/.claude/rules/*.md` or a project-local `.claude/rules/*.md`.
-     Reflect it in `docs/conventions.md`, which per DESIGN.md §17 is the
+     Reflect it in `docs/conventions.md`, which is the
      **canonical, repo-versioned copy** every contributor and non-Claude tool
      reads; the rules file is the copy Claude Code loads and is not checked in,
      so neither takes precedence — reconcile by hand. Keep the mirror a concise
@@ -124,8 +107,7 @@ will edit, plus any file the coverage audit below points you at.
      size changed):
      - **with a canvas**, the canvas is the source and never trails the code:
        propose the write-back first (`/implement-ui`'s
-       `references/design-canvas.md`, Write-back: edit the artboard,
-       republish, record the version, regenerate the spec). Propose an
+       `references/design-canvas.md`, Write-back). Propose an
        `## Accepted deviations` line instead only for what a canvas cannot
        draw, or when the user declines the write-back;
      - **without a canvas**, edit the spec to describe the code;
@@ -197,11 +179,12 @@ Only audit the file(s) the current diff already touched — do not turn
 this into a full repo sweep. The goal is to fix drift in passing, not
 to backfill the entire history in one go.
 
-4. **Do not edit `docs/README.md`.** It describes the convention itself,
+### Never edit here
+
+- **`docs/README.md`.** It describes the convention itself,
    not the project. Updating it is a meta-change that belongs in a
    separate explicit task.
-
-5. **Do not touch `CHANGELOG.md`.** `/commit` handles that. These docs
+- **`CHANGELOG.md`.** `/commit` handles that. These docs
    describe the current state of the system; `CHANGELOG.md` describes
    its history.
 

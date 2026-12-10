@@ -173,6 +173,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--remove-obsolete-mcp` for `init.sh`/`init.ps1`: removes the MCP servers listed in `obsolete.json` from `.mcp.json`, with their `mcp__<name>` permission rules.
 
 ### Changed
+- Skills reviewed for repeated and outdated text: the "this branch" procedure of `/changes`, `/update-docs` and `/audit` lives in one file, `changes/references/branch-scope.md`; `/implement-ui` gives an existing `tokens.json` precedence over any reference; `/init-project` fills CLAUDE.md's Structure, Deployment and Versions sections under the right heading and prints a working Express command (DESIGN.md §59).
 - `/readme` writes every README in English, public or private, instead of asking for a local-audience project.
 - `verify-on-edit` runs `cargo check -p <crate>` for the crate of the edited Rust file instead of whole-workspace clippy on every edit; clippy and the full suite stay with `/verify` (DESIGN.md §57).
 - `guard-push-main` asks before a push that publishes or deletes a tag (`--tags`, `--follow-tags`, `tag <name>`, `refs/tags/…`, a refspec naming a local tag, `:refs/tags/…`, `--delete <tag>`), also under the `allowPushToMain` opt-out (DESIGN.md §56). Eleven new matrix cases.

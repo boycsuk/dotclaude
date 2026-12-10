@@ -53,7 +53,7 @@ one-liner: that subcommand writes hook entries into `~/.claude/settings.json`
 (which dotclaude's `install.sh` owns and would overwrite), adds three agents
 and a skill to `~/.claude/`, appends a PATH line to the shell rc, and
 configures every other AI client it detects. dotclaude wires the server
-itself; DESIGN.md §34 has the reasoning.
+itself.
 
 What the flag does: merges the `codebase-memory-mcp` server into `.mcp.json`
 and its 13 read-only tools into `permissions.allow` by exact name.
@@ -134,9 +134,7 @@ slow once, then cached.
 **Why it matters beyond scraping/E2E:** it gives the model eyes. With it, UI
 work follows the visual verification loop — implement, screenshot the running
 app, compare against the design reference, fix, repeat — instead of coding
-blind. The central `/implement-ui` skill drives exactly that loop (tokens into
-`docs/design/tokens.json` first, then section-by-section implementation with a
-screenshot-vs-reference gate). **Recommend `--ui` for any project with a web
+blind. The central `/implement-ui` skill drives exactly that loop. **Recommend `--ui` for any project with a web
 UI**, not only when the user asks for browser automation.
 
 `--ui` also merges the safe browser tools into the project stub's
@@ -146,7 +144,6 @@ Do not add a `mcp__playwright__*` wildcard: it would also allow
 stay on ask. The server is pinned to one `@playwright/mcp` version in
 `mcp/playwright.json`; bump it there deliberately.
 
-
 ## 3b. Code intelligence: the LSP plugin (`--lsp=<plugin>`)
 
 Not an MCP, but decided here because it is the other half of "what tools does
@@ -154,7 +151,7 @@ the model get in this project". Claude Code's official LSP plugins give the
 model a read-only `LSP` tool (go-to-definition, references, hover types,
 symbols, call hierarchy) and push the language server's diagnostics after
 every edit ("Found N new diagnostic issues"). That replaces what Serena was
-used for, natively (DESIGN.md §33).
+used for, natively.
 
 1. Map the language(s) from §2 through the catalog:
    `~/.claude/templates/project/lsp-plugins.json` (plugin → languages, binary,
@@ -178,17 +175,16 @@ clone the project run the same `claude plugin install … --scope project` once
 
 ## 4. Detect database stack (for SQL client permissions)
 
-The `db-inspector` agent is now **central** (in `~/.claude/agents/`, always
-available — read-only, inert if the project has no DB), so you no longer deploy
-or drop it. Detecting a SQL stack here serves one purpose: decide whether to add
+The `db-inspector` agent is central, so it is never deployed or dropped here.
+Detecting a SQL stack serves one purpose: decide whether to add
 SQL-client permissions (`Bash(psql:*)` / `Bash(sqlite3:*)`, or the Docker/
 PowerShell equivalents) to the project's `settings.json` stub in step 6.
 
 **Detection signals:**
-- **Postgres:** `pg`, `psycopg`, `psycopg2`, `asyncpg`, `pg-promise` (Node); `sqlx` + `postgres`, `tokio-postgres`, `diesel` + `postgres` (Rust); `lib/pq`, `pgx`, `gorm.io/driver/postgres` (Go); `psycopg2`, `psycopg`, `asyncpg`, sqlalchemy with postgres dialect (Python).
+- **Postgres:** `pg`, `pg-promise` (Node); `sqlx` + `postgres`, `tokio-postgres`, `diesel` + `postgres` (Rust); `lib/pq`, `pgx`, `gorm.io/driver/postgres` (Go); `psycopg2`, `psycopg`, `asyncpg`, sqlalchemy with postgres dialect (Python).
 - **SQLite:** `better-sqlite3`, `sqlite3` (Node); `rusqlite`, `sqlx` + `sqlite` (Rust); `mattn/go-sqlite3`, `gorm.io/driver/sqlite` (Go); any `*.db` / `*.sqlite` / `*.sqlite3` in repo root, `data/`, `db/`, or `prisma/`.
 
-Remember whether a SQL stack was found, so step 6 can add the client permission to the project stub. (`--db` may still be passed to `init.sh` for compatibility, but it is a no-op now — it neither adds nor removes the central agent.)
+Remember whether a SQL stack was found, so step 6 can add the client permission to the project stub.
 
 **Host vs Docker variants** (decides which permission to add to the stub):
 

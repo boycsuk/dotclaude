@@ -16,7 +16,7 @@ This is NOT `docs/README.md` (the internal index of the contract docs) — do no
 Before writing a word:
 
 - Read the manifest (`package.json` / `pyproject.toml` / `Cargo.toml` / `go.mod`) for the real name, version, commands and entry points.
-- Read the existing README if there is one — a refresh preserves the maintainer's voice and structure where they still hold.
+- Read the existing README if there is one. A refresh preserves the maintainer's voice and structure where they still hold, and starts with §6.
 - **Every command you write must be copy-pasteable and true.** Take install/run/test commands from the manifest's scripts, not from memory of how such projects usually work. If you cannot verify a command exists, do not print it.
 - Check what the project actually requires (runtime version, system deps, env vars) from lockfiles, engines fields, and `.env.example` — never from `.env`.
 
@@ -67,14 +67,3 @@ A README is always in English, public or private (the repo convention: everythin
 ## 6. Keeping it true
 
 A README is undone the moment it drifts from reality — an outdated one actively misleads. On any invocation over an existing README, diff its claims against the repo before editing: do the commands still exist, are the flags still real, do the examples still run, is the structure section still the actual structure? Fix silently-stale facts even when the user only asked for a cosmetic change, and say you did.
-
-## 7. Where these rules come from
-
-Checked against the public prior art in 2026-08. Two of the rules above were arrived at independently by others, which is the main reason to trust them:
-
-- **"State, don't guess" (§1) and "keep it true" (§6)** match the *API Drift Protocol* in [adewale/good-readme](https://github.com/adewale/good-readme) — "treat README examples, previous docs, and model memory as suspect until checked against current source and manifests". That skill is the most rigorous of the public ones: a 22-criterion rubric, 15 catalogued anti-patterns, and an `evals/` suite with ablations. Worth reading before extending this file.
-- **The anti-slop contract (§4)** matches [yetone/kill-ai-slop](https://github.com/yetone/kill-ai-slop) (~1k stars), which catalogues 33 markers of machine-made output. Its argument is the one to keep in mind: these patterns are "so common you've stopped seeing it". Emoji-led headings (`📦 Installation`, `🚀 Usage`) now read as template and low effort, not as friendliness. Maintainers say so directly — see [Ask HN: Do you feel reading AI generated readme tiring?](https://news.ycombinator.com/item?id=48003871), where the recurring complaint is repetitive *structure*, not bad prose.
-
-**The leak list (§3) has no public counterpart.** None of the surveyed skills — [good-readme](https://github.com/adewale/good-readme), [yamz8/readme-skill](https://github.com/yamz8/readme-skill), [dmccreary/claude-skills](https://github.com/dmccreary/claude-skills/tree/main/skills/readme-generator) — mentions internal tooling, AI attribution, machine paths or aspirational claims. It is specific to publishing from a setup like this one, so do not expect prior art to validate it.
-
-**Known gap:** every rule here is written by judgement, with nothing measuring whether it earns its place. `good-readme` ablates its rules against fixtures; this file does not. If the skill starts producing READMEs that miss, build the fixture before rewriting the rule.
