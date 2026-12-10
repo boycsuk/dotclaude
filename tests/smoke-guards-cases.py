@@ -22,7 +22,7 @@ import pyhook  # noqa: E402
 
 SMOKE = os.path.join(pyhook.REPO, "scripts", "smoke-guards.py")
 GUARDS = ("guard-destructive", "guard-push-main", "guard-commit", "guard-dependencies", "guard-central-config",
-          "guard-readonly-agents")
+          "guard-readonly-agents", "design-gate")
 
 
 # Windows has no `sh`; there the installers wire hooks in PowerShell's form.

@@ -16,13 +16,16 @@ every generated interface shares.
 
 ## 2. Look at real products, then draw directions
 
-- Before a new screen or a significant component, look at how about five
+- **When the user asked for references** (step 0), look at how about five
   well-made products solve the same thing, through the web when you can
   reach it. Most should be products of the same kind and density as this
   one. Note how each lays out its busiest view, its states and its one
   primary action, not only how it looks.
-- Name each one in a sticky note beside the design, with what you took from
-  it. Without the web, say so in the note and name what you know instead.
+- Show the user what you found, each with its link and what you would take
+  from it, and name it in a sticky note beside the design. Without the web,
+  say so and name what you know instead. A reference gives layout, hierarchy
+  and behaviour; the look stays the project's tokens.
+- **When they did not**, skip both and start from the project's own screens.
 - A new screen starts on the explorations page as **two or three genuinely
   different directions**, side by side: a different layout or hierarchy, not
   the same one recoloured. Refine none of them until the user chooses one
@@ -81,7 +84,3 @@ every generated interface shares.
 - Accessible from the start: every control reached and used from the
   keyboard in a sensible order, the contrast the tokens give, and the stack's
   accessibility checker passing.
-- Verification (step 5 of the skill) compares the image of what the code draws
-  against the artboard, and **measures** what can be measured instead of
-  eyeballing it: contrast ratios, sizes and spacing in pixels against the
-  tokens, the order focus moves in, text that overflows.

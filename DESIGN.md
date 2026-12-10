@@ -829,6 +829,32 @@ A tag reaches everyone who fetches and is rarely taken back, and a release pipel
 
 The Rust branch ran `cargo clippy -- -D warnings` over the whole workspace after every edit. In a large workspace that is the slowest command the project has, run dozens of times per task, for an answer the final verification gives anyway. The user's rule (`rules/tests.md`, `rules/workflow.md`) is to test cheaply while building and broadly at the end, so the hook now runs `cargo check -p <crate>` for the package whose `Cargo.toml` is nearest above the edited file, labelled "this crate"; with no package found it checks the workspace. Clippy and the full suite stay with `/verify`.
 
+### 58. Design work asks first and reuses the project's tokens: `design-gate` (2026-12-10)
+
+**Problem.** `/implement-ui` told Claude to look at real products and to reuse `docs/design/tokens.json`, and both happened only when the model chose to: it searched without asking, skipped the search, or drew a screen in colors of its own. §10 puts a rule that must always hold in a hook.
+
+**Decision.** One PreToolUse guard on Edit, Write and Agent.
+
+- **The question.** After `/implement-ui` starts, every write and delegation is denied until an AskUserQuestion headed `References`/`Referencias` was put to the user. It is asked on every run, design in hand or not: letting the model judge when a run "is design" would put the choice back in the model. The header is the marker because it is the one short field a hook can match whatever the language of the question. Canvas artboards (`.dc.html`) need a run at all.
+- **The reading.** Same gate: an existing `tokens.json` and design `README.md` must be Read in that run.
+- **The values.** Colors, type sizes, radii and font families a write adds must be values `tokens.json` holds; on a canvas, spacing too. Matching by value, not by name, works for any stack. Native code (Rust, Swift…) is judged on colors only, since its lengths cannot be told apart from other numbers.
+- **The evidence is the transcript**, read whole but parsed only on matching lines (41 ms on a 5 MB session): a state file would miss a resumed session.
+
+**Limits.** A subagent is not gated, since it cannot ask. A file written through Bash is not seen. A non-interactive run of the skill stops at the gate, because nobody can answer.
+
+### 59. Skill text: one place per procedure (2026-12-10)
+
+The "this branch" steps were written out in `/changes`, `/update-docs` and `/audit`; they are now `changes/references/branch-scope.md`, which the other two read from `~/.claude/skills/`. Text repeated inside a skill, history ("replaces the old…") and pointers to this file, which a user's machine does not have, were removed. `/readme`'s provenance section moved here:
+
+Checked against the public prior art in 2026-08. Two of the rules above were arrived at independently by others, which is the main reason to trust them:
+
+- **"State, don't guess" (`/readme` §1) and "keep it true" (`/readme` §6)** match the *API Drift Protocol* in [adewale/good-readme](https://github.com/adewale/good-readme) — "treat README examples, previous docs, and model memory as suspect until checked against current source and manifests". That skill is the most rigorous of the public ones: a 22-criterion rubric, 15 catalogued anti-patterns, and an `evals/` suite with ablations. Worth reading before extending this file.
+- **The anti-slop contract (`/readme` §4)** matches [yetone/kill-ai-slop](https://github.com/yetone/kill-ai-slop) (~1k stars), which catalogues 33 markers of machine-made output. Its argument is the one to keep in mind: these patterns are "so common you've stopped seeing it". Emoji-led headings (`📦 Installation`, `🚀 Usage`) now read as template and low effort, not as friendliness. Maintainers say so directly — see [Ask HN: Do you feel reading AI generated readme tiring?](https://news.ycombinator.com/item?id=48003871), where the recurring complaint is repetitive *structure*, not bad prose.
+
+**The leak list (`/readme` §3) has no public counterpart.** None of the surveyed skills — [good-readme](https://github.com/adewale/good-readme), [yamz8/readme-skill](https://github.com/yamz8/readme-skill), [dmccreary/claude-skills](https://github.com/dmccreary/claude-skills/tree/main/skills/readme-generator) — mentions internal tooling, AI attribution, machine paths or aspirational claims. It is specific to publishing from a setup like this one, so do not expect prior art to validate it.
+
+**Known gap:** every rule here is written by judgement, with nothing measuring whether it earns its place. `good-readme` ablates its rules against fixtures; this file does not. If the skill starts producing READMEs that miss, build the fixture before rewriting the rule.
+
 ## Things deliberately not included
 
 - **Pre-baked stack variants.** See decision 2.
