@@ -395,6 +395,12 @@ def add_unclassified_key(repo):
         json.dump(settings, fh, indent=2)
 
 
+def recorder_speaks(repo):
+    """A recorder hook that prints would show text at a session's exit, where it may only write its record."""
+    _replace(repo, "claude/hooks/measure-session.py", "    module.record(path)\n",
+             "    module.record(path)\n    hookio.notice(\"measured\")\n")
+
+
 def silence_feedback_hook(repo):
     """A feedback hook that stops calling hookio.feedback reports nothing to Claude."""
     path = os.path.join(repo, "claude/hooks/detect-secrets.py")
@@ -544,6 +550,7 @@ def unpin_mcp_fragment(repo):
 REGRESSIONS = {
     "orphan-shell-hook": orphan_shell_hook,
     "silence-feedback-hook": silence_feedback_hook,
+    "recorder-speaks": recorder_speaks,
     "unpin-mcp-fragment": unpin_mcp_fragment,
     "drop-fork-from-verify": drop_fork_from_verify,
     "drop-skill-from-readme": drop_skill_from_readme,

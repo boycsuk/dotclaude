@@ -81,8 +81,14 @@
   entry point production uses. Never change or delete an existing test to make
   a change pass unless the task is to change it or the maintainer approves.
   A flaky test is fixed at its cause, never retried or skipped. Test cheaply
-  while building; run the full suite at the final verification. Where a test
-  goes and how it is named follows the project, else its language's defaults.
+  while building; run the full suite at the final verification. In a compiled
+  language, build per stretch, not per fix: all the stretch's red tests, one
+  build to see them fail, the fixes, one build to see them pass; only the
+  typecheck in between, one package and one target per run, the fastest test
+  kind for what is tested (in Rust, unit tests with `--lib` for logic that
+  touches no database, network, files or process). Measure where build time
+  goes before tuning the build. Where a test goes and how it is named follows
+  the project, else its language's defaults.
 - **Interface words.** Text a person reads says what this is, what happened or
   what to do next, with facts the code shows; titles name the task, errors give
   the fix, empty states say how to fill them; no "we", no jokes, no
@@ -109,6 +115,11 @@
 
 > Review with at least the rigor of human-written code, especially anything touching I/O, auth, or deps.
 
+- **Settle the approach before the code.** For a guard, a parser of untrusted
+  input, an access check or a sandbox rule, write down what is allowed, what
+  is refused and why no other spelling gets through (default deny beats a list
+  of exceptions), with the attacks and harmless inputs the tests will cover,
+  and have it reviewed before writing the code.
 - **Validate at every boundary.** All external input (user, API, file, env var)
   is validated and sanitized before use.
 - **No injection.** Never build SQL, shell, or HTML by string concatenation —
@@ -241,6 +252,14 @@
   dimension (never one per file), save results as they arrive so an
   interruption does not discard them, and verify fixes with the project's own
   tests rather than a second sweep.
+- **Implementing in parallel lanes.** Time goes to waiting and repeated
+  builds, not to writing. Cap concurrent builds to what the machine's memory
+  holds (measured, through one lock) and cap every probe's memory and time;
+  let nothing wait on a person (an agent's commit passes the hooks by itself,
+  permissions are settled before a long run, a decision that is not the
+  person's is taken and recorded); prepare the next brief while an agent
+  works, merge reviewed green stretches early, and check lanes for conflicts
+  before launching more.
 - **Brief an agent fully.** It sees none of your conversation: state the
   objective, the boundaries (what not to touch or repeat), the expected output
   format, and what is already known. An agent reports to its caller in

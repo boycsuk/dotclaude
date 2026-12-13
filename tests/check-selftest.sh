@@ -63,6 +63,10 @@ inject silence-feedback-hook
 expect_fail "hook wiring" "a feedback hook stops reporting to Claude"
 
 setup
+inject recorder-speaks
+expect_fail "hook wiring" "a recorder hook starts speaking at the session's exit"
+
+setup
 inject drop-bootstrap
 expect_fail "hook wiring" "a hook skips the per-user bytecode cache"
 

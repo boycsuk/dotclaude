@@ -856,6 +856,26 @@ Checked against the public prior art in 2026-08. Two of the rules above were arr
 
 **Known gap:** every rule here is written by judgement, with nothing measuring whether it earns its place. `good-readme` ablates its rules against fixtures; this file does not. If the skill starts producing READMEs that miss, build the fixture before rewriting the rule.
 
+### 60. Build per stretch, and parallel lanes that never wait (2026-12-13)
+
+**Problem.** A long Rust plan (aegis, 25 crates, ~1.2 M lines) run as parallel agent lanes was measured from its transcripts: over 163 agent-hours, building and testing took 44 % (about 24 builds per agent), waiting for the user to approve a commit about 10 % (one wait lasted 7 h overnight), thinking and writing 33 %. A one-line change cost about a minute to rebuild (5 s check, 51 s library, 17 s integration binary, 0.7 s of it linking): the count of builds and the fix rounds a review triggers were the cost, not any single build. A guard written as "deny, except these spellings" needed four review rounds, each a new hole. Research on running tests without compiling (an interpreter or JIT) found nothing usable for a real project, and a tool of our own would take person-years for the 10-15 % of tests that are already cheap.
+
+**Decision.** Rules, not a hook, since what helps is how work is sliced:
+- `tests.md`: build per stretch, not per fix; only the typecheck between builds; the fastest test kind, never two in one cycle.
+- `rust-tests.md`: `cargo check -p` between builds; one package and one target per run; pure logic as `--lib` unit tests; measure (`--timings`, `-Ztime-passes` for a measurement only) before tuning the build.
+- `security.md`: settle a guard's approach, attacks and harmless inputs before its code.
+- `ai-collaboration.md`: parallel lanes capped by measured memory, every probe capped, nothing waiting on the user, no idle lane.
+
+**Limits.** The figures come from one project and one machine; the rules state them as the reason, not as a promise.
+
+### 61. Measure every session from its transcripts (2026-12-13)
+
+**Problem.** The rules of §60 came from timing a long implementation by hand: one-off scripts over the session's and its subagents' transcripts. Without the same figures for every later session there is no way to tell whether a rule shortened anything, or which part grew back; a measurement that depends on someone asking for it leaves holes in exactly the sessions nobody watched.
+
+**Decision.** One script, the `measure-implementation` skill's, reads a session's transcript and its subagents', times every tool call from request to result and every gap, and splits the work into building and testing, waiting for builds, questions, long waits (most often an unanswered permission prompt, listed by command), the user, the main thread idle while agents work, other tools and the model's own work; agents waiting to be resumed and hours with no agent running are reported outside the work. Who sent each message comes from its `origin` (the coordinator's message to a subagent is stored as a meta entry; a background task's notice is no one's reply); gaps run from the latest time seen, since a compaction summary carries an earlier time; a forked skill or foreground Agent call is counted once, through its subagent. The central `measure-session` hook (a new kind, `recorder`: it writes and says nothing, which check.py enforces) runs it on every SessionEnd with a 30-second timeout and adds one line per session to `~/.claude/measurements/<project>.jsonl`, named after the transcript's own folder; the skill shows a session against the mean share of the project's earlier ones measured by the same version. Two matrices pin it: `tests/measure-implementation-cases.py` (sums on a synthetic session and on the shapes real transcripts have) and `tests/measure-session-cases.py` (the hook records silently and never fails an exit). On the aegis session the figures matched an independent count (17.2 h of resumes, 16.9 h of background-build notices).
+
+**Limits.** The transcript is an internal format with no stability promise; a change in it shows as rows drifting, not as an error. What counts as a build is the program at the start of each shell command, from a fixed list. A long wait is "likely a permission prompt", not proven. The docs do not say whether SessionEnd fires on a kill or a crash: such a session is missing from the history until it is resumed and ends, or measured by hand.
+
 ## Things deliberately not included
 
 - **Pre-baked stack variants.** See decision 2.

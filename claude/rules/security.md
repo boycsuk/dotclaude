@@ -16,6 +16,9 @@ paths:
 
 ## Secure code
 
+### Settle the approach before the code
+Before writing a guard, a parser of untrusted input, an access check or a sandbox rule, write down the approach and have it reviewed: what is allowed, what is refused, and why no other spelling of the same act gets through (default deny beats a list of exceptions), with the attacks and the harmless inputs its tests will cover. A wrong approach found there costs minutes; found by review after the code, it costs a round of fixes per hole — a command guard relaxed by exception needed four such rounds.
+
 ### Validate at system boundaries
 All external input (user, APIs, files, environment variables) is validated and sanitized before use. Do not trust data from outside the system.
 
