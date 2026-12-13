@@ -856,6 +856,18 @@ Checked against the public prior art in 2026-08. Two of the rules above were arr
 
 **Known gap:** every rule here is written by judgement, with nothing measuring whether it earns its place. `good-readme` ablates its rules against fixtures; this file does not. If the skill starts producing READMEs that miss, build the fixture before rewriting the rule.
 
+### 60. Build per stretch, and parallel lanes that never wait (2026-12-13)
+
+**Problem.** A long Rust plan (aegis, 25 crates, ~1.2 M lines) run as parallel agent lanes was measured from its transcripts: over 163 agent-hours, building and testing took 44 % (about 24 builds per agent), waiting for the user to approve a commit about 10 % (one wait lasted 7 h overnight), thinking and writing 33 %. A one-line change cost about a minute to rebuild (5 s check, 51 s library, 17 s integration binary, 0.7 s of it linking): the count of builds and the fix rounds a review triggers were the cost, not any single build. A guard written as "deny, except these spellings" needed four review rounds, each a new hole. Research on running tests without compiling (an interpreter or JIT) found nothing usable for a real project, and a tool of our own would take person-years for the 10-15 % of tests that are already cheap.
+
+**Decision.** Rules, not a hook, since what helps is how work is sliced:
+- `tests.md`: build per stretch, not per fix; only the typecheck between builds; the fastest test kind, never two in one cycle.
+- `rust-tests.md`: `cargo check -p` between builds; one package and one target per run; pure logic as `--lib` unit tests; measure (`--timings`, `-Ztime-passes` for a measurement only) before tuning the build.
+- `security.md`: settle a guard's approach, attacks and harmless inputs before its code.
+- `ai-collaboration.md`: parallel lanes capped by measured memory, every probe capped, nothing waiting on the user, no idle lane.
+
+**Limits.** The figures come from one project and one machine; the rules state them as the reason, not as a promise.
+
 ## Things deliberately not included
 
 - **Pre-baked stack variants.** See decision 2.
