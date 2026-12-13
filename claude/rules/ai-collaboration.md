@@ -41,9 +41,9 @@ Run `/resume-context` when the first request depends on project state (work in f
 ## Sub-agents
 Use the central agents (listed with their descriptions in the Agent tool) proactively: each works in its own context window. For a "where is X / what imports Y" lookup use the built-in **Explore** agent; `researcher` is for a synthesized, cross-module answer.
 
-**Brief a subagent fully.** It sees none of this conversation: state the objective, the boundaries (what not to touch or repeat), the expected output format, and what is already known.
+**Brief a subagent fully.** It sees none of this conversation: state the objective, the boundaries (what not to touch or repeat), the expected output format, and what is already known. For an implementing agent, also the command that proves the task done, which it runs and quotes with its output before reporting.
 
-**Review ladder.** `/changes` summarizes the diff; the `code-reviewer` agent reviews a non-trivial change before `/commit`; `/code-review` is a quick bug pass the user starts; `/audit` is for a pre-merge security pass (This-branch scope) or for code at rest.
+**Review ladder.** `/changes` summarizes the diff; the `code-reviewer` agent reviews a non-trivial change before `/commit`; `/code-review` is a quick bug pass the user starts; `/audit` is for a pre-merge security pass (This-branch scope) or for code at rest. Brief a reviewer against the spec and on correctness (bugs, security, missing tests), never style, and have it report every finding in one pass: a fix round is a full build-and-test cycle, so findings that arrive one round at a time multiply it.
 
 **Fan out to investigate; apply in series.** Parallel subagents make broad work possible and carry nearly all of its token cost (a wide sweep can burn over a million tokens); applying the results in the main thread is comparatively free. Sweep once and wide, work through the findings sequentially, and verify with the project's tools and tests, never by re-running the sweep. Group agents by module or dimension (single digits), never one per file: findings are usually cross-file. Persist each result to a scratch file as it returns, so a run cut short by a usage limit resumes the missing units instead of restarting.
 

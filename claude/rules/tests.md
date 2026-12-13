@@ -34,7 +34,7 @@ Never change or delete an existing test — test, assertion, snapshot, fixture o
 A test that fails only sometimes is never retried, given more time, given a sleep or skipped on one system until it passes: its cause is found and fixed.
 
 ## Test as you build, verify broadly at the end
-While implementing, write the tests with the code and run what is cheap and close: the typecheck and the tests of what you changed. Leave the whole suite, every target and the slow checks for the verification at the end (`/verify`), so a long build does not run after every small step. The project's CLAUDE.md may name its own commands for each.
+While implementing, write the tests with the code and run what is cheap and close: the typecheck and the tests of what you changed and of the modules that depend on it (its reverse dependencies: in Cargo the crates that use it, in a monorepo the packages that import it). Leave the whole suite, every target and the slow checks for the verification at the end (`/verify`), so a long build does not run after every small step. The project's CLAUDE.md may name its own commands for each.
 
 ## Build per stretch, not per fix
 In a compiled language the build, not the writing, is what a test cycle costs, and what multiplies it is how many times it runs. Work a stretch at a time: write all its red tests, build once and see them fail; write the fixes, build once and see them pass; commit each fix without building again. Between builds use only the typecheck. Run the test kind that builds fastest for what you are testing, and never two kinds in one cycle.
