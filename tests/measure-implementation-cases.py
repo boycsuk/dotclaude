@@ -11,6 +11,7 @@ timestamps whose sums are known, and runs the script the way the skill does.
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,7 +22,7 @@ import pyhook  # noqa: E402
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(REPO, "claude/skills/measure-implementation/scripts/measure.py")
 PROJECT = "/work/shop"
-SLUG = "-work-shop"
+SLUG = re.sub(r"[^A-Za-z0-9]", "-", os.path.abspath(PROJECT))  # how Claude Code names the folder, "D--work-shop" on Windows
 SESSION = "11111111-2222-3333-4444-555555555555"
 
 
