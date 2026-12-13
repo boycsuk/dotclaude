@@ -484,7 +484,7 @@ def _():
                 fail("central artifact inventory",
                      f"claude/{subdir}/{name} is missing — every project loses it")
     for skill in ("audit", "changes", "commit", "compound", "implement-ui", "init-project",
-                  "plan-feature", "readme", "resume-context", "update-docs",
+                  "measure-implementation", "plan-feature", "readme", "resume-context", "update-docs",
                   "verify"):
         if not os.path.exists(os.path.join(REPO, "claude/skills", skill, "SKILL.md")):
             fail("central artifact inventory",
@@ -847,10 +847,10 @@ def _():
     # a new hook cannot dodge this check by never being added to a tuple.
     for name in py_hooks():
         raw = read(f"claude/hooks/{name}.py")
-        m = re.search(r"^# hook-kind: (guard|advisory|rewrite|notice|feedback)\s*$", raw, re.M)
+        m = re.search(r"^# hook-kind: (guard|advisory|rewrite|notice|feedback|recorder)\s*$", raw, re.M)
         if not m:
             fail("hook wiring",
-                 f"{name}.py has no `# hook-kind: guard|advisory|rewrite|notice|feedback` header line")
+                 f"{name}.py has no `# hook-kind: guard|advisory|rewrite|notice|feedback|recorder` header line")
             continue
         kind = m.group(1)
         body = code_only(raw)
@@ -881,6 +881,12 @@ def _():
             fail("hook wiring",
                  f"{name}.py is a notice hook: it must speak only through hookio.notice() — "
                  f"anything else resumes the turn")
+        # A recorder only writes down: on SessionEnd Claude Code drops stdout,
+        # and anything it said elsewhere would interrupt.
+        if kind == "recorder" and any(c in body for c in ("hookio.context(", "hookio.notice(", "hookio.deny(",
+                                                          "hookio.ask(", "hookio.feedback(", "print(")):
+            fail("hook wiring",
+                 f"{name}.py is a recorder hook: it must say nothing — only write its record")
         if kind == "feedback" and "hookio.feedback(" not in body:
             fail("hook wiring",
                  f"{name}.py is a feedback hook but never calls hookio.feedback() — its "
@@ -888,7 +894,7 @@ def _():
         # A guard decides, a rewrite alters what a tool receives, feedback and
         # notices speak only when something is wrong: each is pinned by a
         # matrix, since none of those failures shows up in normal use.
-        if kind in ("guard", "rewrite", "notice", "feedback") and not os.path.exists(
+        if kind in ("guard", "rewrite", "notice", "feedback", "recorder") and not os.path.exists(
                 os.path.join(REPO, "tests", f"{name}-cases.py")):
             fail("hook wiring",
                  f"{name}.py is a {kind} hook with no tests/{name}-cases.py matrix — "
