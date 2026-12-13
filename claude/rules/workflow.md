@@ -18,7 +18,7 @@ One branch per feature/fix (`feature/<name>`, `fix/<name>`); never commit straig
 - No file-by-file list of changes, none of the AI-tell words `/commit` lists, English, plain text, no attribution trailers — the `guard-commit` hook enforces the last.
 
 ## Work in small chunks
-One function, one bug, one feature at a time.
+One function, one bug, one feature at a time. A task handed to an agent stays small enough for one review in one sitting: a few files and a diff of a few hundred lines; split a bigger one before it starts. Agents succeed far less often on large patches (about 20 % under 50 lines, 3 % over 200, SWE-Bench Mobile), and a reviewer's attention falls past 200-400 lines.
 
 ## Done means verified, with evidence
 Test as you build, cheaply: the typecheck and the tests of what you changed. Leave the whole suite, every target and the slow checks for the final verification, so a long build does not run after every step (`rules/tests.md`; the project's CLAUDE.md may name the commands). A task is done only when it compiles, passes its tests (if any) and is logged in `CHANGELOG.md` — `/verify`, then `/commit` (it handles the CHANGELOG). When you claim done, show the evidence: quote the command that proves it and its result, or the `/verify` report; never "should work". A subagent's "success" is not verification.

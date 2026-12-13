@@ -81,7 +81,8 @@
   entry point production uses. Never change or delete an existing test to make
   a change pass unless the task is to change it or the maintainer approves.
   A flaky test is fixed at its cause, never retried or skipped. Test cheaply
-  while building; run the full suite at the final verification. In a compiled
+  while building (what you changed and what depends on it); run the full
+  suite at the final verification. In a compiled
   language, build per stretch, not per fix: all the stretch's red tests, one
   build to see them fail, the fixes, one build to see them pass; only the
   typecheck in between, one package and one target per run, the fastest test
@@ -208,7 +209,9 @@
   `--amend` without explicit confirmation, never `--no-verify`. **Never add a
   `Co-Authored-By` / `Signed-off-by` trailer** unless the project requires
   one (e.g. DCO sign-off). Commit messages in English, no emojis.
-- **Work in small chunks** — one function/bug/feature at a time.
+- **Work in small chunks** — one function/bug/feature at a time; a task for
+  an agent stays small enough for one review in one sitting (a few files, a
+  diff of a few hundred lines), split before it starts.
 - **A task is done** only when it compiles, passes tests (if any), and the
   change is recorded in `CHANGELOG.md` (Keep a Changelog 1.1.0 + SemVer).
 - **Claim done with evidence.** Quote the command that proves it and its
@@ -219,6 +222,8 @@
   touches I/O, auth or dependencies a security review before merging. (In
   Claude Code: `/changes`, the `code-reviewer` agent, `/code-review` for a
   quick bug pass, `/audit` with the This-branch scope or for code at rest.)
+  Brief a reviewer against the spec and on correctness, never style, and have
+  it report every finding in one pass: each fix round is a full build.
 - **Ask what matters, decide the rest.** Ask when what is wanted is ambiguous,
   and before money, security, the machine, destructive or very large changes
   (schema, architecture, API shape, a new dependency). Decide other doubts
@@ -262,7 +267,9 @@
   before launching more.
 - **Brief an agent fully.** It sees none of your conversation: state the
   objective, the boundaries (what not to touch or repeat), the expected output
-  format, and what is already known. An agent reports to its caller in
+  format, and what is already known; an implementing agent also gets the
+  command that proves the task done, and quotes its output. An agent reports
+  to its caller in
   English and leaves asking the user, the changelog and the commit to the
   main session.
 - **An agent's findings are hypotheses, not facts.** A sweep returns a

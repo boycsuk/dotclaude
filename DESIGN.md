@@ -876,6 +876,14 @@ Checked against the public prior art in 2026-08. Two of the rules above were arr
 
 **Limits.** The transcript is an internal format with no stability promise; a change in it shows as rows drifting, not as an error. What counts as a build is the program at the start of each shell command, from a fixed list. A long wait is "likely a permission prompt", not proven. The docs do not say whether SessionEnd fires on a kill or a crash: such a session is missing from the history until it is resumed and ends, or measured by hand.
 
+### 62. Small tasks, staged tests, executable done, one-pass reviews (2026-12-13)
+
+**Problem.** A research pass over agent-implementation practice (SWE-Bench Mobile, Google's test-selection and code-review studies, the SmartBear/Cisco review data, Anthropic's long-running-agent harness, DORA 2024-2025) agreed with the aegis measurement of §60 on what costs time without buying quality: large tasks fail far more often, running unaffected tests finds almost nothing (1.23 % of affected tests caught a breakage at Google), a reviewer's findings that arrive one round at a time each cost a full build cycle, and an agent's "done" without its command's output sends work back. Two other findings, fixing a flaky test at its cause and claiming done with evidence, were already rules.
+
+**Decision.** `workflow.md` caps a task handed to an agent at one review in one sitting (a few files, a diff of a few hundred lines) and splits a bigger one before it starts; `tests.md` runs, while building, the tests of what changed and of its reverse dependencies, leaving the rest for the final verification; `ai-collaboration.md` gives an implementing agent the command that proves the task done, to run and quote, and briefs a reviewer against the spec on correctness only, reporting every finding in one pass. The conventions mirror follows.
+
+**Limits.** The size figures are a benchmark and a vendor study, not this setup's; `/measure-implementation` (§61) is how to tell whether review rounds and build time fall here.
+
 ## Things deliberately not included
 
 - **Pre-baked stack variants.** See decision 2.
